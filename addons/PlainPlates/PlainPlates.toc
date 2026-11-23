@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: PlainPlates
+## Notes: Simple, clear nameplates: flat bar, obvious target, no decorations.
+## Notes-itIT: Nameplate semplici e chiare: barra piatta, bersaglio in evidenza, niente decorazioni.
+## Author: Francesco 'Frog' Rogo
+## Version: 0.1.0
+## SavedVariables: PlainPlatesDB
+
+PlainPlates.lua
