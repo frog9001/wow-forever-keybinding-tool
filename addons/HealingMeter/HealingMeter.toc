@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Healing Meter
+## Notes: Measures your own healing: mana efficiency, throughput, responsiveness and spell scaling, per spell rank.
+## Author: Francesco 'Frog' Rogo
+## Version: 0.1.0
+## SavedVariables: HealingMeterDB
+
+caps.lua
+stats.lua
+graphs.lua
+collector.lua
+store.lua
+ui.lua
+selftest.lua
+core.lua
