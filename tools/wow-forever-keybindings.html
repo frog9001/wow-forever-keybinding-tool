@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoW Forever Keybindings</title>
+<style>
+:root {
+	--bg: #14110e; --panel: #1d1915; --panel2: #26211b; --line: #3b332a;
+	--text: #e8dfd0; --dim: #9a8f7e; --gold: #f0c04a; --accent: #5aa9e6;
+	--bad: #e0654f; --slot: 48px;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+	background: var(--bg); color: var(--text);
+	font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
+	display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+}
+button, input, select, textarea {
+	font: inherit; color: var(--text); background: var(--panel2);
+	border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--gold); }
+button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); font-weight: 600; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+header {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+	padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+header h1 { font-size: 16px; margin: 0 8px 0 0; color: var(--gold); font-weight: 600; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.spacer { flex: 1; }
+#hint { color: var(--dim); font-size: 12px; flex-basis: 100%; }
+
+main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+#book { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+#book .tools { padding: 10px 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+#book .row { display: flex; gap: 6px; align-items: center; }
+#book .row > input[type=search], #book .row > input[type=text], #book .row > select { flex: 1; min-width: 0; }
+#book label.chk { color: var(--dim); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+#list { overflow-y: auto; flex: 1; padding-bottom: 16px; }
+.group { position: sticky; top: 0; z-index: 1; background: var(--panel2); color: var(--gold);
+	font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 12px;
+	border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.item { display: flex; align-items: center; gap: 10px; padding: 4px 12px; cursor: grab; border-bottom: 1px solid #241f19; }
+.item:hover { background: var(--panel2); }
+.item .nm { flex: 1; min-width: 0; }
+.item .nm b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .nm small { color: var(--dim); }
+.item .mini { padding: 0 6px; font-size: 12px; opacity: 0; }
+.item:hover .mini, .item .mini:focus-visible { opacity: 1; }
+.empty { color: var(--dim); padding: 12px; font-size: 13px; }
+
+.ico { width: 36px; height: 36px; flex: none; border-radius: 4px; border: 1px solid #000;
+	background: #3a3128 center/cover; display: grid; place-items: center;
+	font-size: 12px; font-weight: 700; color: var(--gold); overflow: hidden; position: relative; }
+.ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
+#bars { overflow: auto; padding: 12px; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px 12px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 12px; }
+.bar-head { width: 150px; flex: none; display: grid; gap: 3px; }
+.bar-head b { color: var(--gold); }
+.bar-head .dim { color: var(--dim); font-size: 12px; margin-left: 6px; }
+.bar-head .cfg { display: flex; gap: 8px; }
+.bar-head label { color: var(--dim); font-size: 11px; display: flex; gap: 4px; align-items: center; }
+.bar-head input { width: 44px; padding: 1px 4px; font-size: 12px; }
+.grid { display: grid; gap: 4px; grid-auto-rows: var(--slot); }
+.slot { width: var(--slot); height: var(--slot); position: relative; border-radius: 5px;
+	border: 1px solid #55493a; background: #0e0c0a; user-select: none; }
+.slot .ico { width: 100%; height: 100%; border: 0; border-radius: 4px; font-size: 13px; }
+.slot .key { position: absolute; top: 1px; right: 3px; font-size: 11px; font-weight: 700; color: #fff;
+	text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000; pointer-events: none; z-index: 2; }
+.slot .mac { position: absolute; bottom: 1px; left: 2px; right: 2px; font-size: 9px; color: #fff; text-align: center;
+	text-shadow: 0 0 2px #000, 1px 1px 0 #000; white-space: nowrap; overflow: hidden; pointer-events: none; z-index: 2; }
+.slot.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+body.bind .slot { cursor: crosshair; }
+body.bind .slot.target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.slot.fire { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--gold); transform: scale(.94); }
+.slot { transition: transform .06s; }
+
+#log { position: fixed; right: 16px; bottom: 12px; width: 260px; background: #000c; border: 1px solid var(--line);
+	border-radius: 6px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
+#log:empty { display: none; }
+#log div { display: flex; justify-content: space-between; gap: 8px; }
+#log div.miss { color: var(--dim); }
+#log kbd { color: var(--gold); font: inherit; font-weight: 700; }
+#toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); background: var(--gold); color: #1a1408;
+	padding: 6px 14px; border-radius: 4px; font-weight: 600; display: none; z-index: 20; }
+
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--gold); border-radius: 8px; padding: 16px; width: min(440px, calc(100vw - 32px)); }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin: 0 0 12px; font-size: 15px; color: var(--gold); }
+dialog form { display: grid; gap: 10px; }
+dialog label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; }
+dialog textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, monospace; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+dialog .note { color: var(--dim); font-size: 12px; margin: 0; }
+dialog .note.err { color: var(--bad); }
+#iconPick { display: flex; flex-wrap: wrap; gap: 4px; max-height: 132px; overflow-y: auto; }
+#iconPick .ico { width: 30px; height: 30px; cursor: pointer; }
+#iconPick .ico.sel { outline: 2px solid var(--gold); }
+
+@media (max-width: 760px) {
+	body { overflow: auto; display: block; }
+	main { grid-template-columns: 1fr; }
+	#book { border-right: 0; border-bottom: 1px solid var(--line); }
+	#list { max-height: 45vh; }
+	#bars { overflow: visible; }
+	.bar { max-width: 100%; flex-wrap: wrap; }
+	.grid { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<header>
+	<h1>WoW Forever Keybindings</h1>
+	<div class="seg" role="group" aria-label="Mode">
+		<button id="modeTry" title="Press bound keys to fire their slots">Try</button>
+		<button id="modeBind" title="Hover a slot and press a key to bind it">Bind keys</button>
+	</div>
+	<div class="seg" role="group" aria-label="Held modifiers" title="Virtual modifiers: while one is on, every key, mouse button or wheel press counts as pressed with it. For combinations the system or the browser keeps for itself.">
+		<button id="modCtrl" aria-pressed="false">Ctrl</button>
+		<button id="modAlt" aria-pressed="false">Alt</button>
+		<button id="modShift" aria-pressed="false">Shift</button>
+	</div>
+	<button id="btnFull" title="Goes fullscreen and asks the browser to pass its own shortcuts (Ctrl+T, Ctrl+W, Ctrl+N…) to this page, so they can be pressed for real. Hold Esc to leave.">Fullscreen: capture Ctrl+T/W/N</button>
+	<span class="spacer"></span>
+	<button id="btnExport">Export</button>
+	<button id="btnImport">Import</button>
+	<button id="btnReset" title="Reset bars and bindings of the current class">Reset class</button>
+	<input type="file" id="fileImport" accept="application/json,.json" hidden>
+	<div id="hint"></div>
+</header>
+<main>
+	<aside id="book">
+		<div class="tools">
+			<div class="row">
+				<select id="cls" aria-label="Class"></select>
+				<input type="search" id="q" placeholder="Filter…" aria-label="Filter abilities">
+			</div>
+			<label class="chk"><input type="checkbox" id="allRanks"> Show all spell ranks</label>
+			<div class="row">
+				<input type="text" id="addIds" placeholder="Spell ID(s), e.g. 17 or 17, 592" aria-label="Spell IDs to add">
+				<button id="btnAdd">Add</button>
+			</div>
+			<div class="row">
+				<button id="btnMacro">New macro</button>
+				<span id="addStatus" class="empty" style="padding:0"></span>
+			</div>
+		</div>
+		<div id="list"></div>
+	</aside>
+	<section id="bars"></section>
+</main>
+<div id="log" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+
+<dialog id="dlgMacro">
+	<h2 id="macroTitle">Macro</h2>
+	<form method="dialog" id="macroForm">
+		<label>Name <input id="mName" maxlength="16" required></label>
+		<label>Icon
+			<div id="iconPick"></div>
+			<input id="mIcon" placeholder="icon name, e.g. inv_misc_questionmark">
+		</label>
+		<label>Body (not executed) <textarea id="mBody" placeholder="/cast [@mouseover,help] Renew"></textarea></label>
+		<div class="actions">
+			<button type="button" id="mDelete" style="margin-right:auto">Delete</button>
+			<button type="button" id="mCancel">Cancel</button>
+			<button type="submit" class="on">Save</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="dlgKey">
+	<h2 id="keyTitle">Set binding by hand</h2>
+	<form method="dialog" id="keyForm">
+		<p class="note">For combinations the browser will not hand over. Pick the modifiers and type the key name: a letter or digit, F1 to F12, SPACE, TAB, NUMPAD1, BUTTON4, MOUSEWHEELUP…</p>
+		<div class="actions" style="justify-content:flex-start">
+			<label class="chk" style="display:flex"><input type="checkbox" id="kAlt"> Alt</label>
+			<label class="chk" style="display:flex"><input type="checkbox" id="kCtrl"> Ctrl</label>
+			<label class="chk" style="display:flex"><input type="checkbox" id="kShift"> Shift</label>
+		</div>
+		<label>Key <input id="kKey" maxlength="16" required autocomplete="off"></label>
+		<div class="actions">
+			<button type="button" id="kClear" style="margin-right:auto">Unbind</button>
+			<button type="button" id="kCancel">Cancel</button>
+			<button type="submit" class="on">Bind</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="dlgSpell">
+	<h2>Spell</h2>
+	<form method="dialog" id="spellForm">
+		<p class="note" id="sNote"></p>
+		<label>Spell ID <input id="sId" inputmode="numeric" required pattern="[0-9]+"></label>
+		<label>Name <input id="sName" required></label>
+		<label>Rank (optional) <input id="sRank" inputmode="numeric" pattern="[0-9]*"></label>
+		<label>Icon name (optional) <input id="sIcon" placeholder="e.g. spell_holy_renew"></label>
+		<div class="actions">
+			<button type="button" id="sCancel">Cancel</button>
+			<button type="submit" class="on">Save</button>
+		</div>
+	</form>
+</dialog>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------
+// Data. Built-in spells per class: [id, name, rank, icon, level, group].
+// Priest IDs were checked one by one against Wowhead's WoW Forever
+// tooltip endpoint (2026-11-26) and cross-checked with a third-party spell list. Other classes are data-only additions.
+// ---------------------------------------------------------------------
+const CLASSES = ["priest", "druid", "hunter", "mage", "paladin", "rogue", "shaman", "warlock", "warrior"];
+const BUILTIN = {
+	priest: [
+		[1243,"Power Word: Fortitude",1,"spell_holy_wordfortitude",1,"discipline"],
+		[1244,"Power Word: Fortitude",2,"spell_holy_wordfortitude",12,"discipline"],
+		[1245,"Power Word: Fortitude",3,"spell_holy_wordfortitude",24,"discipline"],
+		[2791,"Power Word: Fortitude",4,"spell_holy_wordfortitude",36,"discipline"],
+		[10937,"Power Word: Fortitude",5,"spell_holy_wordfortitude",48,"discipline"],
+		[10938,"Power Word: Fortitude",6,"spell_holy_wordfortitude",60,"discipline"],
+		[21562,"Prayer of Fortitude",1,"spell_holy_prayeroffortitude",48,"discipline"],
+		[21564,"Prayer of Fortitude",2,"spell_holy_prayeroffortitude",60,"discipline"],
+		[17,"Power Word: Shield",1,"spell_holy_powerwordshield",6,"discipline"],
+		[592,"Power Word: Shield",2,"spell_holy_powerwordshield",12,"discipline"],
+		[600,"Power Word: Shield",3,"spell_holy_powerwordshield",18,"discipline"],
+		[3747,"Power Word: Shield",4,"spell_holy_powerwordshield",24,"discipline"],
+		[6065,"Power Word: Shield",5,"spell_holy_powerwordshield",30,"discipline"],
+		[6066,"Power Word: Shield",6,"spell_holy_powerwordshield",36,"discipline"],
+		[10898,"Power Word: Shield",7,"spell_holy_powerwordshield",42,"discipline"],
+		[10899,"Power Word: Shield",8,"spell_holy_powerwordshield",48,"discipline"],
+		[10900,"Power Word: Shield",9,"spell_holy_powerwordshield",54,"discipline"],
+		[10901,"Power Word: Shield",10,"spell_holy_powerwordshield",60,"discipline"],
+		[588,"Inner Fire",1,"spell_holy_innerfire",12,"discipline"],
+		[7128,"Inner Fire",2,"spell_holy_innerfire",20,"discipline"],
+		[602,"Inner Fire",3,"spell_holy_innerfire",30,"discipline"],
+		[1006,"Inner Fire",4,"spell_holy_innerfire",40,"discipline"],
+		[10951,"Inner Fire",5,"spell_holy_innerfire",50,"discipline"],
+		[10952,"Inner Fire",6,"spell_holy_innerfire",60,"discipline"],
+		[527,"Dispel Magic",1,"spell_holy_dispelmagic",18,"discipline"],
+		[988,"Dispel Magic",2,"spell_holy_dispelmagic",36,"discipline"],
+		[14752,"Divine Spirit",1,"spell_holy_divinespirit",30,"discipline"],
+		[14818,"Divine Spirit",2,"spell_holy_divinespirit",40,"discipline"],
+		[14819,"Divine Spirit",3,"spell_holy_divinespirit",50,"discipline"],
+		[27841,"Divine Spirit",4,"spell_holy_divinespirit",60,"discipline"],
+		[27681,"Prayer of Spirit",null,"spell_holy_prayerofspirit",60,"discipline"],
+		[6346,"Fear Ward",null,"spell_holy_excorcism",20,"discipline"],
+		[8129,"Mana Burn",1,"spell_shadow_manaburn",24,"discipline"],
+		[8131,"Mana Burn",2,"spell_shadow_manaburn",32,"discipline"],
+		[10874,"Mana Burn",3,"spell_shadow_manaburn",40,"discipline"],
+		[10875,"Mana Burn",4,"spell_shadow_manaburn",48,"discipline"],
+		[10876,"Mana Burn",5,"spell_shadow_manaburn",56,"discipline"],
+		[1706,"Levitate",null,"spell_holy_layonhands",34,"discipline"],
+		[9484,"Shackle Undead",1,"spell_nature_slow",20,"discipline"],
+		[9485,"Shackle Undead",2,"spell_nature_slow",40,"discipline"],
+		[10955,"Shackle Undead",3,"spell_nature_slow",60,"discipline"],
+		[14751,"Inner Focus",null,"spell_frost_windwalkon",null,"discipline"],
+		[10060,"Power Infusion",null,"spell_holy_powerinfusion",40,"discipline"],
+		[2050,"Lesser Heal",1,"spell_holy_lesserheal",1,"holy"],
+		[2052,"Lesser Heal",2,"spell_holy_lesserheal",4,"holy"],
+		[2053,"Lesser Heal",3,"spell_holy_lesserheal",10,"holy"],
+		[2054,"Heal",1,"spell_holy_heal",16,"holy"],
+		[2055,"Heal",2,"spell_holy_heal",22,"holy"],
+		[6063,"Heal",3,"spell_holy_heal02",28,"holy"],
+		[6064,"Heal",4,"spell_holy_heal02",34,"holy"],
+		[2060,"Greater Heal",1,"spell_holy_greaterheal",40,"holy"],
+		[10963,"Greater Heal",2,"spell_holy_greaterheal",46,"holy"],
+		[10964,"Greater Heal",3,"spell_holy_greaterheal",52,"holy"],
+		[10965,"Greater Heal",4,"spell_holy_greaterheal",58,"holy"],
+		[25314,"Greater Heal",5,"spell_holy_greaterheal",60,"holy"],
+		[2061,"Flash Heal",1,"spell_holy_flashheal",20,"holy"],
+		[9472,"Flash Heal",2,"spell_holy_flashheal",26,"holy"],
+		[9473,"Flash Heal",3,"spell_holy_flashheal",32,"holy"],
+		[9474,"Flash Heal",4,"spell_holy_flashheal",38,"holy"],
+		[10915,"Flash Heal",5,"spell_holy_flashheal",44,"holy"],
+		[10916,"Flash Heal",6,"spell_holy_flashheal",50,"holy"],
+		[10917,"Flash Heal",7,"spell_holy_flashheal",56,"holy"],
+		[139,"Renew",1,"spell_holy_renew",8,"holy"],
+		[6074,"Renew",2,"spell_holy_renew",14,"holy"],
+		[6075,"Renew",3,"spell_holy_renew",20,"holy"],
+		[6076,"Renew",4,"spell_holy_renew",26,"holy"],
+		[6077,"Renew",5,"spell_holy_renew",32,"holy"],
+		[6078,"Renew",6,"spell_holy_renew",38,"holy"],
+		[10927,"Renew",7,"spell_holy_renew",44,"holy"],
+		[10928,"Renew",8,"spell_holy_renew",50,"holy"],
+		[10929,"Renew",9,"spell_holy_renew",56,"holy"],
+		[25315,"Renew",10,"spell_holy_renew",60,"holy"],
+		[596,"Prayer of Healing",1,"spell_holy_prayerofhealing02",30,"holy"],
+		[996,"Prayer of Healing",2,"spell_holy_prayerofhealing02",40,"holy"],
+		[10960,"Prayer of Healing",3,"spell_holy_prayerofhealing02",50,"holy"],
+		[10961,"Prayer of Healing",4,"spell_holy_prayerofhealing02",60,"holy"],
+		[25316,"Prayer of Healing",5,"spell_holy_prayerofhealing02",60,"holy"],
+		[585,"Smite",1,"spell_holy_holysmite",1,"holy"],
+		[591,"Smite",2,"spell_holy_holysmite",6,"holy"],
+		[598,"Smite",3,"spell_holy_holysmite",14,"holy"],
+		[984,"Smite",4,"spell_holy_holysmite",22,"holy"],
+		[1004,"Smite",5,"spell_holy_holysmite",30,"holy"],
+		[6060,"Smite",6,"spell_holy_holysmite",38,"holy"],
+		[10933,"Smite",7,"spell_holy_holysmite",46,"holy"],
+		[10934,"Smite",8,"spell_holy_holysmite",54,"holy"],
+		[14914,"Holy Fire",1,"spell_holy_searinglight",20,"holy"],
+		[15262,"Holy Fire",2,"spell_holy_searinglight",24,"holy"],
+		[15263,"Holy Fire",3,"spell_holy_searinglight",30,"holy"],
+		[15264,"Holy Fire",4,"spell_holy_searinglight",36,"holy"],
+		[15265,"Holy Fire",5,"spell_holy_searinglight",42,"holy"],
+		[15266,"Holy Fire",6,"spell_holy_searinglight",48,"holy"],
+		[15267,"Holy Fire",7,"spell_holy_searinglight",54,"holy"],
+		[15261,"Holy Fire",8,"spell_holy_searinglight",60,"holy"],
+		[2006,"Resurrection",1,"spell_holy_resurrection",10,"holy"],
+		[2010,"Resurrection",2,"spell_holy_resurrection",22,"holy"],
+		[10880,"Resurrection",3,"spell_holy_resurrection",34,"holy"],
+		[10881,"Resurrection",4,"spell_holy_resurrection",46,"holy"],
+		[20770,"Resurrection",5,"spell_holy_resurrection",58,"holy"],
+		[528,"Cure Disease",null,"spell_holy_nullifydisease",14,"holy"],
+		[552,"Abolish Disease",null,"spell_nature_nullifydisease",32,"holy"],
+		[15237,"Holy Nova",1,"spell_holy_holynova",20,"holy"],
+		[15430,"Holy Nova",2,"spell_holy_holynova",28,"holy"],
+		[15431,"Holy Nova",3,"spell_holy_holynova",36,"holy"],
+		[27799,"Holy Nova",4,"spell_holy_holynova",44,"holy"],
+		[27800,"Holy Nova",5,"spell_holy_holynova",52,"holy"],
+		[27801,"Holy Nova",6,"spell_holy_holynova",60,"holy"],
+		[724,"Lightwell",1,"spell_holy_summonlightwell",40,"holy"],
+		[27870,"Lightwell",2,"spell_holy_summonlightwell",50,"holy"],
+		[27871,"Lightwell",3,"spell_holy_summonlightwell",60,"holy"],
+		[589,"Shadow Word: Pain",1,"spell_shadow_shadowwordpain",4,"shadow"],
+		[594,"Shadow Word: Pain",2,"spell_shadow_shadowwordpain",10,"shadow"],
+		[970,"Shadow Word: Pain",3,"spell_shadow_shadowwordpain",18,"shadow"],
+		[992,"Shadow Word: Pain",4,"spell_shadow_shadowwordpain",26,"shadow"],
+		[2767,"Shadow Word: Pain",5,"spell_shadow_shadowwordpain",34,"shadow"],
+		[10892,"Shadow Word: Pain",6,"spell_shadow_shadowwordpain",42,"shadow"],
+		[10893,"Shadow Word: Pain",7,"spell_shadow_shadowwordpain",50,"shadow"],
+		[10894,"Shadow Word: Pain",8,"spell_shadow_shadowwordpain",58,"shadow"],
+		[8092,"Mind Blast",1,"spell_shadow_unholyfrenzy",10,"shadow"],
+		[8102,"Mind Blast",2,"spell_shadow_unholyfrenzy",16,"shadow"],
+		[8103,"Mind Blast",3,"spell_shadow_unholyfrenzy",22,"shadow"],
+		[8104,"Mind Blast",4,"spell_shadow_unholyfrenzy",28,"shadow"],
+		[8105,"Mind Blast",5,"spell_shadow_unholyfrenzy",34,"shadow"],
+		[8106,"Mind Blast",6,"spell_shadow_unholyfrenzy",40,"shadow"],
+		[10945,"Mind Blast",7,"spell_shadow_unholyfrenzy",46,"shadow"],
+		[10946,"Mind Blast",8,"spell_shadow_unholyfrenzy",52,"shadow"],
+		[10947,"Mind Blast",9,"spell_shadow_unholyfrenzy",58,"shadow"],
+		[15407,"Mind Flay",1,"spell_shadow_siphonmana",20,"shadow"],
+		[17311,"Mind Flay",2,"spell_shadow_siphonmana",28,"shadow"],
+		[17312,"Mind Flay",3,"spell_shadow_siphonmana",36,"shadow"],
+		[17313,"Mind Flay",4,"spell_shadow_siphonmana",44,"shadow"],
+		[17314,"Mind Flay",5,"spell_shadow_siphonmana",52,"shadow"],
+		[18807,"Mind Flay",6,"spell_shadow_siphonmana",60,"shadow"],
+		[8122,"Psychic Scream",1,"spell_shadow_psychicscream",14,"shadow"],
+		[8124,"Psychic Scream",2,"spell_shadow_psychicscream",28,"shadow"],
+		[10888,"Psychic Scream",3,"spell_shadow_psychicscream",42,"shadow"],
+		[10890,"Psychic Scream",4,"spell_shadow_psychicscream",56,"shadow"],
+		[586,"Fade",1,"spell_magic_lesserinvisibilty",8,"shadow"],
+		[9578,"Fade",2,"spell_magic_lesserinvisibilty",20,"shadow"],
+		[9579,"Fade",3,"spell_magic_lesserinvisibilty",30,"shadow"],
+		[9592,"Fade",4,"spell_magic_lesserinvisibilty",40,"shadow"],
+		[10941,"Fade",5,"spell_magic_lesserinvisibilty",50,"shadow"],
+		[10942,"Fade",6,"spell_magic_lesserinvisibilty",60,"shadow"],
+		[976,"Shadow Protection",1,"spell_shadow_antishadow",30,"shadow"],
+		[10957,"Shadow Protection",2,"spell_shadow_antishadow",42,"shadow"],
+		[10958,"Shadow Protection",3,"spell_shadow_antishadow",56,"shadow"],
+		[27683,"Prayer of Shadow Protection",null,"spell_holy_prayerofshadowprotection",56,"shadow"],
+		[605,"Mind Control",1,"spell_shadow_shadowworddominate",30,"shadow"],
+		[10911,"Mind Control",2,"spell_shadow_shadowworddominate",44,"shadow"],
+		[10912,"Mind Control",3,"spell_shadow_shadowworddominate",58,"shadow"],
+		[453,"Mind Soothe",1,"spell_holy_mindsooth",20,"shadow"],
+		[8192,"Mind Soothe",2,"spell_holy_mindsooth",36,"shadow"],
+		[10953,"Mind Soothe",3,"spell_holy_mindsooth",52,"shadow"],
+		[2096,"Mind Vision",1,"spell_holy_mindvision",22,"shadow"],
+		[10909,"Mind Vision",2,"spell_holy_mindvision",44,"shadow"],
+		[2944,"Devouring Plague",1,"spell_shadow_devouringplague",20,"shadow"],
+		[19276,"Devouring Plague",2,"spell_shadow_devouringplague",28,"shadow"],
+		[19277,"Devouring Plague",3,"spell_shadow_devouringplague",36,"shadow"],
+		[19278,"Devouring Plague",4,"spell_shadow_devouringplague",44,"shadow"],
+		[19279,"Devouring Plague",5,"spell_shadow_devouringplague",52,"shadow"],
+		[19280,"Devouring Plague",6,"spell_shadow_devouringplague",60,"shadow"],
+		[15286,"Vampiric Embrace",null,"spell_shadow_unsummonbuilding",30,"shadow"],
+		[15487,"Silence",null,"spell_shadow_impphaseshift",null,"shadow"],
+		[15473,"Shadowform",null,"spell_shadow_shadowform",null,"shadow"],
+		[13908,"Desperate Prayer",1,"spell_holy_restoration",10,"racial"],
+		[19236,"Desperate Prayer",2,"spell_holy_restoration",18,"racial"],
+		[19238,"Desperate Prayer",3,"spell_holy_restoration",26,"racial"],
+		[19240,"Desperate Prayer",4,"spell_holy_restoration",34,"racial"],
+		[19241,"Desperate Prayer",5,"spell_holy_restoration",42,"racial"],
+		[19242,"Desperate Prayer",6,"spell_holy_restoration",50,"racial"],
+		[19243,"Desperate Prayer",7,"spell_holy_restoration",58,"racial"],
+		[13896,"Feedback",1,"spell_shadow_ritualofsacrifice",20,"racial"],
+		[19271,"Feedback",2,"spell_shadow_ritualofsacrifice",30,"racial"],
+		[19273,"Feedback",3,"spell_shadow_ritualofsacrifice",40,"racial"],
+		[19274,"Feedback",4,"spell_shadow_ritualofsacrifice",50,"racial"],
+		[19275,"Feedback",5,"spell_shadow_ritualofsacrifice",60,"racial"],
+		[10797,"Starshards",1,"spell_arcane_starfire",10,"racial"],
+		[19296,"Starshards",2,"spell_arcane_starfire",18,"racial"],
+		[19299,"Starshards",3,"spell_arcane_starfire",26,"racial"],
+		[19302,"Starshards",4,"spell_arcane_starfire",34,"racial"],
+		[19303,"Starshards",5,"spell_arcane_starfire",42,"racial"],
+		[19304,"Starshards",6,"spell_arcane_starfire",50,"racial"],
+		[19305,"Starshards",7,"spell_arcane_starfire",58,"racial"],
+		[2651,"Elune's Grace",null,"spell_holy_elunesgrace",20,"racial"],
+		[2652,"Touch of Weakness",1,"spell_shadow_deadofnight",10,"racial"],
+		[19261,"Touch of Weakness",2,"spell_shadow_deadofnight",20,"racial"],
+		[19262,"Touch of Weakness",3,"spell_shadow_deadofnight",30,"racial"],
+		[19264,"Touch of Weakness",4,"spell_shadow_deadofnight",40,"racial"],
+		[19265,"Touch of Weakness",5,"spell_shadow_deadofnight",50,"racial"],
+		[19266,"Touch of Weakness",6,"spell_shadow_deadofnight",60,"racial"],
+		[9035,"Hex of Weakness",1,"spell_shadow_fingerofdeath",10,"racial"],
+		[19281,"Hex of Weakness",2,"spell_shadow_fingerofdeath",20,"racial"],
+		[19282,"Hex of Weakness",3,"spell_shadow_fingerofdeath",30,"racial"],
+		[19283,"Hex of Weakness",4,"spell_shadow_fingerofdeath",40,"racial"],
+		[19284,"Hex of Weakness",5,"spell_shadow_fingerofdeath",50,"racial"],
+		[19285,"Hex of Weakness",6,"spell_shadow_fingerofdeath",60,"racial"],
+		[18137,"Shadowguard",1,"spell_nature_lightningshield",20,"racial"],
+		[19308,"Shadowguard",2,"spell_nature_lightningshield",28,"racial"],
+		[19309,"Shadowguard",3,"spell_nature_lightningshield",36,"racial"],
+		[19310,"Shadowguard",4,"spell_nature_lightningshield",44,"racial"],
+		[19311,"Shadowguard",5,"spell_nature_lightningshield",52,"racial"],
+		[19312,"Shadowguard",6,"spell_nature_lightningshield",60,"racial"],
+		[402174,"Penance",1,"spell_holy_penance",30,"forever"],
+		[1240720,"Penance",2,"spell_holy_penance",40,"forever"],
+		[1240721,"Penance",3,"spell_holy_penance",50,"forever"],
+		[1316995,"Penance",4,"spell_holy_penance",60,"forever"],
+		[459695,"Priest Racial Ability",null,"inv_misc_rune_06",1,"forever"],
+		[1277324,"Dark Sacrifice",1,"spell_holy_powerinfusion_shadow",20,"forever"],
+		[1277325,"Dark Sacrifice",2,"spell_holy_powerinfusion_shadow",30,"forever"],
+		[1277326,"Dark Sacrifice",3,"spell_holy_powerinfusion_shadow",40,"forever"],
+		[1277327,"Dark Sacrifice",4,"spell_holy_powerinfusion_shadow",50,"forever"],
+		[1277328,"Dark Sacrifice",5,"spell_holy_powerinfusion_shadow",60,"forever"],
+		[1277331,"Chastise",1,"spell_holy_chastise",20,"forever"],
+		[1277332,"Chastise",2,"spell_holy_chastise",30,"forever"],
+		[1277333,"Chastise",3,"spell_holy_chastise",40,"forever"],
+		[1277334,"Chastise",4,"spell_holy_chastise",50,"forever"],
+		[1277335,"Chastise",5,"spell_holy_chastise",60,"forever"],
+		[401859,"Prayer of Mending",1,"spell_holy_prayerofmendingtga",40,"forever"],
+		[1240826,"Prayer of Mending",2,"spell_holy_prayerofmendingtga",50,"forever"],
+		[1240827,"Prayer of Mending",3,"spell_holy_prayerofmendingtga",60,"forever"],
+		[1277370,"Divine Grace",1,"ability_priest_savinggrace",10,"forever"],
+		[1277371,"Divine Grace",2,"ability_priest_savinggrace",18,"forever"],
+		[1277372,"Divine Grace",3,"ability_priest_savinggrace",26,"forever"],
+		[1277374,"Divine Grace",4,"ability_priest_savinggrace",34,"forever"],
+		[1277376,"Divine Grace",5,"ability_priest_savinggrace",42,"forever"],
+		[1277377,"Divine Grace",6,"ability_priest_savinggrace",50,"forever"],
+		[1277378,"Divine Grace",7,"ability_priest_savinggrace",58,"forever"],
+		[1277455,"Confounding Flash",null,"ability_paladin_blindinglight2",10,"forever"],
+		[1277462,"Contingency Plan",1,"ability_priest_soulwarding",20,"forever"],
+		[1277634,"Contingency Plan",2,"ability_priest_soulwarding",30,"forever"],
+		[1277638,"Contingency Plan",3,"ability_priest_soulwarding",40,"forever"],
+		[1277639,"Contingency Plan",4,"ability_priest_soulwarding",50,"forever"],
+		[1277640,"Contingency Plan",5,"ability_priest_soulwarding",60,"forever"],
+		[1309595,"Shadow Word: Death",1,"spell_shadow_demonicfortitude",32,"forever"],
+		[1309633,"Shadow Word: Death",2,"spell_shadow_demonicfortitude",40,"forever"],
+		[1309635,"Shadow Word: Death",3,"spell_shadow_demonicfortitude",48,"forever"],
+		[1309636,"Shadow Word: Death",4,"spell_shadow_demonicfortitude",56,"forever"]
+	]
+};
+const GROUPS = { discipline: "Discipline", holy: "Holy", shadow: "Shadow", racial: "Racial", forever: "New in Forever", custom: "Added by ID" };
+const TOOLTIP_URL = id => `https://nether.wowhead.com/forever/tooltip/spell/${id}`;
+const ICON_URL = icon => `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`;
+const DEFAULT_ICON = "inv_misc_questionmark";
+const BAR_COUNT = 8, MAX_SLOTS = 12;
+const STORE_KEY = "wow-forever-keybindings-v1";
+
+// ---------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------
+function newLayout() {
+	const firstBar = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
+	return { bars: Array.from({ length: BAR_COUNT }, (_, b) => ({
+		slots: MAX_SLOTS, rows: 1,
+		btn: Array.from({ length: MAX_SLOTS }, (_, i) => ({ a: null, k: b === 0 ? firstBar[i] : "" })),
+	})) };
+}
+function newState() {
+	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], layouts: {}, nextMacro: 1, labels: {} };
+}
+function sanitize(s) {
+	const d = newState();
+	if (!s || typeof s !== "object") return d;
+	if (CLASSES.includes(s.cls)) d.cls = s.cls;
+	d.allRanks = !!s.allRanks;
+	for (const c of CLASSES) {
+		const list = s.custom && Array.isArray(s.custom[c]) ? s.custom[c] : [];
+		d.custom[c] = list.filter(x => x && Number.isInteger(x.id) && typeof x.name === "string")
+			.map(x => ({ id: x.id, name: x.name.slice(0, 80), rank: Number.isInteger(x.rank) ? x.rank : null, icon: cleanIcon(x.icon) }));
+		const L = s.layouts && s.layouts[c];
+		if (L && Array.isArray(L.bars)) {
+			const lay = newLayout();
+			lay.bars.forEach((bar, b) => {
+				const src = L.bars[b]; if (!src) return;
+				bar.slots = clamp(src.slots | 0, 1, MAX_SLOTS);
+				bar.rows = clamp(src.rows | 0, 1, bar.slots);
+				bar.btn.forEach((btn, i) => {
+					const sb = src.btn && src.btn[i]; if (!sb) { btn.k = ""; return; }
+					btn.k = typeof sb.k === "string" ? sb.k.slice(0, 40) : "";
+					btn.a = sb.a && (sb.a.t === "s" || sb.a.t === "m") && Number.isInteger(sb.a.id) ? { t: sb.a.t, id: sb.a.id } : null;
+				});
+			});
+			d.layouts[c] = lay;
+		}
+	}
+	if (Array.isArray(s.macros)) d.macros = s.macros.filter(m => m && Number.isInteger(m.id) && typeof m.name === "string")
+		.map(m => ({ id: m.id, name: m.name.slice(0, 16), icon: cleanIcon(m.icon) || DEFAULT_ICON, body: String(m.body || "").slice(0, 2000) }));
+	d.nextMacro = Math.max(1, ...d.macros.map(m => m.id + 1));
+	if (s.labels && typeof s.labels === "object") for (const k of Object.keys(s.labels).slice(0, 200))
+		if (typeof s.labels[k] === "string" && s.labels[k].length === 1 && k.length <= 20) d.labels[k] = s.labels[k];
+	return d;
+}
+function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+function cleanIcon(s) { return typeof s === "string" ? s.trim().toLowerCase().replace(/[^a-z0-9_\-]/g, "").slice(0, 80) : ""; }
+
+let state = newState();
+try { state = sanitize(JSON.parse(localStorage.getItem(STORE_KEY))); } catch (e) { /* storage unavailable */ }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+function layout() { return state.layouts[state.cls] || (state.layouts[state.cls] = newLayout()); }
+function customList() { return state.custom[state.cls] || (state.custom[state.cls] = []); }
+
+let mode = "try";          // "try" | "bind"
+let drag = null;           // { a: action, from: [bar, slot] | null }
+let hovered = null;        // [bar, slot] under the pointer
+let overBars = false;
+
+// ---------------------------------------------------------------------
+// Lookup helpers
+// ---------------------------------------------------------------------
+function classSpells(c) {
+	const built = (BUILTIN[c] || []).map(r => ({ id: r[0], name: r[1], rank: r[2], icon: r[3], level: r[4], group: r[5] }));
+	const custom = (state.custom[c] || []).map(s => ({ ...s, group: "custom", custom: true }));
+	return built.concat(custom);
+}
+function findSpell(id) {
+	for (const c of [state.cls, ...CLASSES]) {
+		const s = classSpells(c).find(x => x.id === id);
+		if (s) return s;
+	}
+	return null;
+}
+function resolve(a) {
+	if (!a) return null;
+	if (a.t === "m") { const m = state.macros.find(x => x.id === a.id); return m ? { name: m.name, icon: m.icon, macro: true } : null; }
+	return findSpell(a.id);
+}
+function label(x) { return x ? x.name + (x.rank ? ` (Rank ${x.rank})` : "") + (x.macro ? " (macro)" : "") : ""; }
+function knownIcons() {
+	const set = new Set([DEFAULT_ICON]);
+	for (const c of CLASSES) for (const s of classSpells(c)) if (s.icon) set.add(s.icon);
+	return [...set];
+}
+
+// ---------------------------------------------------------------------
+// DOM helpers
+// ---------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+function h(tag, props, ...kids) {
+	const e = document.createElement(tag);
+	for (const k in props || {}) {
+		if (k === "class") e.className = props[k];
+		else if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+		else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+	}
+	for (const kid of kids) if (kid != null) e.append(kid);
+	return e;
+}
+function iconEl(icon, name) {
+	const initials = (name || "?").split(/[\s:]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+	const box = h("span", { class: "ico" }, initials);
+	if (icon) {
+		const img = h("img", { src: ICON_URL(icon), alt: "", loading: "lazy", draggable: "false" });
+		img.addEventListener("error", () => img.remove());
+		box.append(img);
+	}
+	return box;
+}
+let toastTimer;
+function toast(msg) {
+	const t = $("toast"); t.textContent = msg; t.style.display = "block";
+	clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+}
+
+// ---------------------------------------------------------------------
+// Left panel
+// ---------------------------------------------------------------------
+function renderList() {
+	const q = $("q").value.trim().toLowerCase();
+	const list = $("list"); list.textContent = "";
+	let spells = classSpells(state.cls);
+	if (!state.allRanks) {
+		const best = new Map();
+		for (const s of spells) { const k = s.group + "|" + s.name; if (!best.has(k) || (s.rank || 0) >= (best.get(k).rank || 0)) best.set(k, s); }
+		spells = spells.filter(s => best.get(s.group + "|" + s.name) === s);
+	}
+	if (q) spells = spells.filter(s => s.name.toLowerCase().includes(q) || String(s.id) === q);
+	const macros = state.macros.filter(m => !q || m.name.toLowerCase().includes(q));
+
+	list.append(h("div", { class: "group" }, "Macros", h("span", null, String(macros.length))));
+	if (!macros.length) list.append(h("div", { class: "empty" }, q ? "No macro matches." : "No macros yet. Use “New macro”."));
+	for (const m of macros) {
+		list.append(h("div", { class: "item", draggable: "true", title: m.body || "Empty macro",
+			ondragstart: e => startDrag(e, { t: "m", id: m.id }, null), ondragend: endDrag },
+			iconEl(m.icon, m.name),
+			h("span", { class: "nm" }, h("b", null, m.name), h("small", null, "Macro")),
+			h("button", { class: "mini", title: "Edit macro", onclick: () => openMacro(m) }, "edit")));
+	}
+	for (const g of Object.keys(GROUPS)) {
+		const rows = spells.filter(s => s.group === g);
+		if (!rows.length) continue;
+		list.append(h("div", { class: "group" }, GROUPS[g], h("span", null, String(rows.length))));
+		for (const s of rows) {
+			const sub = [s.rank ? `Rank ${s.rank}` : null, s.level ? `level ${s.level}` : null, `#${s.id}`].filter(Boolean).join(" · ");
+			list.append(h("div", { class: "item", draggable: "true", title: label(s),
+				ondragstart: e => startDrag(e, { t: "s", id: s.id }, null), ondragend: endDrag },
+				iconEl(s.icon, s.name),
+				h("span", { class: "nm" }, h("b", null, s.name), h("small", null, sub)),
+				s.custom ? h("button", { class: "mini", title: "Edit", onclick: () => openSpell(s, "") }, "edit") : null,
+				s.custom ? h("button", { class: "mini", title: "Remove", onclick: () => removeCustom(s.id) }, "×") : null));
+		}
+	}
+	if (!spells.length && !(BUILTIN[state.cls] || []).length && !customList().length)
+		list.append(h("div", { class: "empty" }, "No built-in spells for this class yet. Add them by spell ID above."));
+	else if (!spells.length) list.append(h("div", { class: "empty" }, "No spell matches."));
+}
+
+// Add by spell ID -------------------------------------------------------
+async function lookup(id) {
+	const res = await fetch(TOOLTIP_URL(id));
+	if (res.status === 404) throw new Error("unknown");
+	if (!res.ok) throw new Error("http " + res.status);
+	const d = await res.json();
+	if (!d || !d.name) throw new Error("unknown");
+	const text = String(d.tooltip || "").replace(/<[^>]+>/g, " ");
+	const rank = text.match(/Rank (\d+)/);
+	return { id, name: String(d.name), rank: rank ? +rank[1] : null, icon: cleanIcon(d.icon) };
+}
+function putCustom(s) {
+	const list = customList(), i = list.findIndex(x => x.id === s.id);
+	if (i >= 0) list[i] = s; else list.push(s);
+}
+async function addIds() {
+	const ids = [...new Set(($("addIds").value.match(/\d+/g) || []).map(Number))].filter(n => n > 0 && n < 2 ** 31);
+	const status = $("addStatus");
+	if (!ids.length) { status.textContent = "Type one or more numeric spell IDs."; return; }
+	$("btnAdd").disabled = true;
+	let added = 0, dup = 0; const unknown = [], failed = [];
+	for (const id of ids) {
+		if (classSpells(state.cls).some(s => s.id === id)) { dup++; continue; }
+		status.textContent = `Looking up ${id}…`;
+		try { putCustom(await lookup(id)); added++; }
+		catch (e) { (e.message === "unknown" ? unknown : failed).push(id); }
+	}
+	$("btnAdd").disabled = false;
+	const parts = [];
+	if (added) parts.push(`${added} added`);
+	if (dup) parts.push(`${dup} already listed`);
+	if (unknown.length) parts.push(`not on Wowhead: ${unknown.join(", ")}`);
+	if (failed.length) parts.push(`lookup failed: ${failed.join(", ")}`);
+	status.textContent = parts.join(" · ");
+	if (added) { $("addIds").value = ""; save(); renderList(); }
+	const manual = failed[0] || unknown[0];
+	if (manual) openSpell({ id: manual, name: "", rank: null, icon: "" },
+		failed.length ? "Wowhead could not be reached. Enter the spell by hand." : "Wowhead does not know this ID in WoW Forever. Enter it by hand, or cancel.");
+}
+function openSpell(s, note) {
+	$("sId").value = s.id; $("sId").readOnly = !!s.custom;
+	$("sName").value = s.name || ""; $("sRank").value = s.rank || ""; $("sIcon").value = s.icon || "";
+	$("sNote").textContent = note; $("sNote").hidden = !note;
+	$("dlgSpell").showModal();
+}
+$("spellForm").addEventListener("submit", () => {
+	const id = +$("sId").value;
+	if (!id || (BUILTIN[state.cls] || []).some(r => r[0] === id)) { toast("That ID is already a built-in spell."); return; }
+	putCustom({ id, name: $("sName").value.trim().slice(0, 80), rank: +$("sRank").value || null, icon: cleanIcon($("sIcon").value) });
+	save(); renderList(); renderBars();
+});
+$("sCancel").addEventListener("click", () => $("dlgSpell").close());
+function removeCustom(id) {
+	state.custom[state.cls] = customList().filter(s => s.id !== id);
+	if (!findSpell(id)) clearActions(a => a.t === "s" && a.id === id);
+	save(); renderList(); renderBars();
+}
+function clearActions(pred) {
+	for (const c in state.layouts) for (const bar of state.layouts[c].bars) for (const btn of bar.btn) if (btn.a && pred(btn.a)) btn.a = null;
+}
+
+// Macros ----------------------------------------------------------------
+let editingMacro = null;
+function openMacro(m) {
+	editingMacro = m || null;
+	$("macroTitle").textContent = m ? "Edit macro" : "New macro";
+	$("mName").value = m ? m.name : ""; $("mBody").value = m ? m.body : "";
+	$("mIcon").value = m ? m.icon : DEFAULT_ICON;
+	$("mDelete").hidden = !m;
+	const pick = $("iconPick"); pick.textContent = "";
+	for (const ic of knownIcons()) {
+		const el = iconEl(ic, "?"); el.title = ic; el.dataset.icon = ic;
+		el.addEventListener("click", () => { $("mIcon").value = ic; markIcon(); });
+		pick.append(el);
+	}
+	markIcon();
+	$("dlgMacro").showModal();
+}
+function markIcon() { for (const el of $("iconPick").children) el.classList.toggle("sel", el.dataset.icon === cleanIcon($("mIcon").value)); }
+$("mIcon").addEventListener("input", markIcon);
+$("macroForm").addEventListener("submit", () => {
+	const data = { name: $("mName").value.trim().slice(0, 16) || "Macro", icon: cleanIcon($("mIcon").value) || DEFAULT_ICON, body: $("mBody").value.slice(0, 2000) };
+	if (editingMacro) Object.assign(editingMacro, data); else state.macros.push({ id: state.nextMacro++, ...data });
+	save(); renderList(); renderBars();
+});
+$("mCancel").addEventListener("click", () => $("dlgMacro").close());
+$("mDelete").addEventListener("click", () => {
+	const id = editingMacro.id;
+	state.macros = state.macros.filter(m => m.id !== id);
+	clearActions(a => a.t === "m" && a.id === id);
+	$("dlgMacro").close(); save(); renderList(); renderBars();
+});
+
+// ---------------------------------------------------------------------
+// Right panel: action bars
+// ---------------------------------------------------------------------
+function renderBars() {
+	const root = $("bars"); root.textContent = "";
+	layout().bars.forEach((bar, b) => {
+		const cols = Math.ceil(bar.slots / bar.rows);
+		const grid = h("div", { class: "grid", style: `grid-template-columns: repeat(${cols}, var(--slot))` });
+		for (let i = 0; i < bar.slots; i++) grid.append(slotEl(b, i));
+		const num = (lbl, val, max, fn) => h("label", null, lbl,
+			h("input", { type: "number", min: 1, max, value: val, "aria-label": `Action Bar ${b + 1} ${lbl}`,
+				onchange: e => { fn(clamp(parseInt(e.target.value, 10) || 1, 1, max)); save(); renderBars(); } }));
+		root.append(h("div", { class: "bar" },
+			h("div", { class: "bar-head" },
+				h("div", null, h("b", null, `Action Bar ${b + 1}`), h("span", { class: "dim" }, `${cols} × ${bar.rows}`)),
+				h("div", { class: "cfg" },
+					num("Slots", bar.slots, MAX_SLOTS, v => { bar.slots = v; bar.rows = Math.min(bar.rows, v); }),
+					num("Rows", bar.rows, bar.slots, v => { bar.rows = v; }))),
+			grid));
+	});
+	fitBars();
+}
+// Pick the largest slot size at which all eight bars fit the panel without scrolling.
+function fitBars() {
+	const root = $("bars");
+	if (matchMedia("(max-width: 760px)").matches) { root.style.setProperty("--slot", "48px"); return; }
+	for (let size = 56; size >= 22; size -= 2) {
+		root.style.setProperty("--slot", size + "px");
+		if (root.scrollHeight <= root.clientHeight && root.scrollWidth <= root.clientWidth) break;
+	}
+}
+window.addEventListener("resize", fitBars);
+function slotEl(b, i) {
+	const btn = layout().bars[b].btn[i], x = resolve(btn.a);
+	const el = h("div", { class: "slot", id: `s-${b}-${i}`, draggable: x ? "true" : "false",
+		title: (x ? label(x) : "Empty") + (btn.k ? ` — ${prettyKey(btn.k)}` : " — unbound"),
+		ondragstart: e => { if (!x) { e.preventDefault(); return; } startDrag(e, btn.a, [b, i]); },
+		ondragend: endDrag,
+		ondragover: e => { if (drag) { e.preventDefault(); e.dataTransfer.dropEffect = drag.from ? "move" : "copy"; el.classList.add("over"); } },
+		ondragleave: () => el.classList.remove("over"),
+		ondrop: e => { e.preventDefault(); e.stopPropagation(); el.classList.remove("over"); dropOn(b, i); },
+		onmouseenter: () => { hovered = [b, i]; if (mode === "bind") el.classList.add("target"); },
+		onmouseleave: () => { hovered = null; el.classList.remove("target"); },
+		oncontextmenu: e => { e.preventDefault(); if (btn.a) { btn.a = null; save(); renderBars(); } },
+		onclick: () => { if (mode === "try") fire(b, i, "click"); },
+		ondblclick: () => { if (mode === "bind") openKey(b, i); },
+	});
+	if (x) {
+		el.append(iconEl(x.icon, x.name));
+		if (x.macro) el.append(h("span", { class: "mac" }, x.name));
+	}
+	if (btn.k) el.append(h("span", { class: "key" }, shortKey(btn.k)));
+	if (mode === "bind" && hovered && hovered[0] === b && hovered[1] === i) el.classList.add("target");
+	return el;
+}
+
+// Drag and drop ---------------------------------------------------------
+function startDrag(e, a, from) {
+	drag = { a: { t: a.t, id: a.id }, from };
+	e.dataTransfer.effectAllowed = from ? "move" : "copy";
+	e.dataTransfer.setData("text/plain", label(resolve(a)));
+}
+function endDrag() { drag = null; document.querySelectorAll(".slot.over").forEach(s => s.classList.remove("over")); }
+function dropOn(b, i) {
+	if (!drag) return;
+	const bars = layout().bars, dst = bars[b].btn[i];
+	if (drag.from) {                                   // slot to slot: swap actions, bindings stay with the slots
+		const src = bars[drag.from[0]].btn[drag.from[1]];
+		[src.a, dst.a] = [dst.a, src.a];
+	} else dst.a = drag.a;                            // list to slot: place or replace
+	drag = null; save(); renderBars();
+}
+// Dropping a slot's content anywhere outside the slots clears it.
+document.addEventListener("dragover", e => { if (drag && drag.from) e.preventDefault(); });
+document.addEventListener("drop", e => {
+	if (!drag || !drag.from) return;
+	e.preventDefault();
+	layout().bars[drag.from[0]].btn[drag.from[1]].a = null;
+	drag = null; save(); renderBars();
+});
+
+// ---------------------------------------------------------------------
+// Keybindings. Stored in the game's form: ALT-CTRL-SHIFT-KEY.
+// ---------------------------------------------------------------------
+const CODE_NAMES = {
+	Space: "SPACE", Tab: "TAB", Enter: "ENTER", Backspace: "BACKSPACE", Delete: "DELETE", Insert: "INSERT",
+	Home: "HOME", End: "END", PageUp: "PAGEUP", PageDown: "PAGEDOWN", CapsLock: "CAPSLOCK",
+	ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+	Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", IntlBackslash: "<",
+	Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+	NumpadAdd: "NUMPADPLUS", NumpadSubtract: "NUMPADMINUS", NumpadMultiply: "NUMPADMULTIPLY",
+	NumpadDivide: "NUMPADDIVIDE", NumpadDecimal: "NUMPADDECIMAL", NumpadEnter: "ENTER",
+};
+function keyName(e) {
+	const c = e.code || "";
+	if (/^(Shift|Control|Alt|Meta|OS)/.test(c) || ["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(e.key)) return null;
+	if (/^Key[A-Z]$/.test(c)) return c.slice(3);
+	if (/^Digit\d$/.test(c)) return c.slice(5);
+	if (/^F\d{1,2}$/.test(c)) return c;
+	if (/^Numpad\d$/.test(c)) return "NUMPAD" + c.slice(6);
+	if (CODE_NAMES[c]) return CODE_NAMES[c];
+	return c ? c.toUpperCase() : (e.key && e.key.length === 1 ? e.key.toUpperCase() : null);
+}
+// Virtual modifiers (the Ctrl / Alt / Shift toggles in the top bar) count as held, in both modes.
+const vmod = { alt: false, ctrl: false, shift: false };
+function combo(e, name) { return (e.altKey || vmod.alt ? "ALT-" : "") + (e.ctrlKey || vmod.ctrl ? "CTRL-" : "") + (e.shiftKey || vmod.shift ? "SHIFT-" : "") + name; }
+const SHORT = { SPACE: "Spc", BACKSPACE: "Bksp", DELETE: "Del", INSERT: "Ins", PAGEUP: "PgUp", PAGEDOWN: "PgDn", CAPSLOCK: "Caps",
+	ENTER: "Ent", MOUSEWHEELUP: "MWU", MOUSEWHEELDOWN: "MWD", NUMPADPLUS: "N+", NUMPADMINUS: "N-", NUMPADMULTIPLY: "N*",
+	NUMPADDIVIDE: "N/", NUMPADDECIMAL: "N." };
+// Bindings are stored by physical key (US names, as the game does). What is printed on the key
+// depends on the keyboard layout, so the label is taken from the layout: asked to the browser
+// where it can tell, otherwise learned the first time the key is pressed without modifiers.
+function codeToName(c) { return /^Key[A-Z]$/.test(c) ? c.slice(3) : /^Digit\d$/.test(c) ? c.slice(5) : (CODE_NAMES[c] && CODE_NAMES[c].length === 1 ? CODE_NAMES[c] : null); }
+function learnLabel(name, ch) {
+	if (!name || name.length !== 1 || typeof ch !== "string" || ch.length !== 1 || ch === " ") return false;
+	ch = ch.toUpperCase();
+	if (ch.length !== 1 || (state.labels[name] || name) === ch) return false;
+	if (ch === name) delete state.labels[name]; else state.labels[name] = ch;
+	return true;
+}
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(map => {
+	let changed = false;
+	for (const [code, ch] of map) changed = learnLabel(codeToName(code), ch) || changed;
+	if (changed) { save(); renderBars(); }
+}).catch(() => {});
+function prettyKey(k) {
+	const m = k.match(/^((?:ALT-|CTRL-|SHIFT-)*)(.+)$/);
+	return m[1] + (state.labels[m[2]] || m[2]);
+}
+function shortKey(k) {
+	const m = k.match(/^((?:ALT-|CTRL-|SHIFT-)*)(.+)$/);
+	let key = state.labels[m[2]] || m[2];
+	key = SHORT[key] || key.replace(/^NUMPAD(\d)$/, "N$1").replace(/^BUTTON(\d)$/, "M$1");
+	return m[1].replace("ALT-", "a").replace("CTRL-", "c").replace("SHIFT-", "s") + (m[1] ? "-" : "") + key;
+}
+function findBound(k) {
+	const bars = layout().bars;
+	for (let b = 0; b < bars.length; b++) for (let i = 0; i < bars[b].slots; i++) if (bars[b].btn[i].k === k) return [b, i];
+	return null;
+}
+function bind(b, i, k) {
+	const bars = layout().bars;
+	bars.forEach((bar, bb) => bar.btn.forEach((btn, ii) => {
+		if (btn.k === k && !(bb === b && ii === i)) {
+			btn.k = "";
+			toast(`${prettyKey(k)} moved here from Action Bar ${bb + 1}, slot ${ii + 1}`);
+		}
+	}));
+	bars[b].btn[i].k = k;
+	save(); renderBars();
+}
+function fire(b, i, k) {
+	const el = $(`s-${b}-${i}`), x = resolve(layout().bars[b].btn[i].a);
+	if (el) { el.classList.add("fire"); setTimeout(() => el.classList.remove("fire"), 160); }
+	logLine(k, x ? label(x) : `Bar ${b + 1} slot ${i + 1} (empty)`, false);
+}
+function logLine(k, text, miss) {
+	const log = $("log");
+	log.append(h("div", { class: miss ? "miss" : "" }, h("span", null, text), h("kbd", null, k === "click" ? k : prettyKey(k))));
+	while (log.children.length > 6) log.firstChild.remove();
+	clearTimeout(logLine.t); logLine.t = setTimeout(() => { log.textContent = ""; }, 6000);
+}
+function typing(e) {
+	const t = e.target;
+	return document.querySelector("dialog[open]") || (t && t.closest && t.closest("input, textarea, select"));
+}
+// One entry point for keys, mouse buttons and the wheel. Returns true when handled.
+function press(k) {
+	if (mode === "bind") {
+		if (!hovered) return false;
+		bind(hovered[0], hovered[1], k);
+		return true;
+	}
+	const hit = findBound(k);
+	if (hit) { fire(hit[0], hit[1], k); return true; }
+	logLine(k, "not bound", true);
+	return false;
+}
+window.addEventListener("keydown", e => {
+	if (typing(e) || e.metaKey) return;
+	if (mode === "bind" && e.code === "Escape") {
+		e.preventDefault();
+		if (hovered) { layout().bars[hovered[0]].btn[hovered[1]].k = ""; save(); renderBars(); } else setMode("try");
+		return;
+	}
+	const name = keyName(e);
+	if (!name) return;
+	if (!e.altKey && !e.ctrlKey && !e.shiftKey && learnLabel(name, e.key)) { save(); renderBars(); }
+	if (e.repeat) { if (mode === "bind" || findBound(combo(e, name))) e.preventDefault(); return; }
+	const k = combo(e, name);
+	if (press(k) || mode === "bind" || !PASS_THROUGH.has(k)) e.preventDefault();
+});
+const PASS_THROUGH = new Set(["F5", "F11", "F12", "CTRL-R", "CTRL-SHIFT-R", "CTRL-SHIFT-I", "CTRL-SHIFT-J", "CTRL-SHIFT-C", "CTRL-L", "CTRL-=", "CTRL--", "CTRL-0"]);
+
+// Manual binding, for combinations the browser never delivers ------------
+let keySlot = null;
+function openKey(b, i) {
+	keySlot = [b, i];
+	const k = layout().bars[b].btn[i].k, m = k.match(/^((?:ALT-|CTRL-|SHIFT-)*)(.*)$/);
+	$("keyTitle").textContent = `Set binding by hand: Action Bar ${b + 1}, slot ${i + 1}`;
+	$("kAlt").checked = m[1].includes("ALT-"); $("kCtrl").checked = m[1].includes("CTRL-"); $("kShift").checked = m[1].includes("SHIFT-");
+	$("kKey").value = m[2];
+	$("dlgKey").showModal(); $("kKey").focus();
+}
+$("keyForm").addEventListener("submit", () => {
+	const typed = $("kKey").value.trim().toUpperCase().replace(/\s+/g, "");
+	if (!typed || !keySlot) return;
+	// a typed character may be a layout label: map it back to the physical key it stands for
+	const name = Object.keys(state.labels).find(n => state.labels[n] === typed) || typed;
+	bind(keySlot[0], keySlot[1], ($("kAlt").checked ? "ALT-" : "") + ($("kCtrl").checked ? "CTRL-" : "") + ($("kShift").checked ? "SHIFT-" : "") + name);
+});
+$("kCancel").addEventListener("click", () => $("dlgKey").close());
+$("kClear").addEventListener("click", () => {
+	if (keySlot) { layout().bars[keySlot[0]].btn[keySlot[1]].k = ""; save(); renderBars(); }
+	$("dlgKey").close();
+});
+
+// Fullscreen with Keyboard Lock: the only way a page receives Ctrl+T, Ctrl+W, Ctrl+N, Esc… ---
+let keysLocked = false;
+$("btnFull").addEventListener("click", async e => {
+	e.currentTarget.blur();
+	if (document.fullscreenElement) { document.exitFullscreen(); return; }
+
+	try { await document.documentElement.requestFullscreen(); } catch (err) { toast("Fullscreen was refused by the browser"); return; }
+	keysLocked = false;
+	if (navigator.keyboard && navigator.keyboard.lock) { try { await navigator.keyboard.lock(); keysLocked = true; } catch (err) { /* not allowed here */ } }
+	toast(keysLocked ? "All keys captured. Hold Esc to leave fullscreen." : "Fullscreen on, but this browser cannot capture reserved shortcuts. Double-click a slot in bind mode to set them by hand.");
+	setMode(mode);
+});
+document.addEventListener("fullscreenchange", () => {
+	if (!document.fullscreenElement) { keysLocked = false; if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); }
+	$("btnFull").classList.toggle("on", !!document.fullscreenElement);
+	$("btnFull").textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen: capture Ctrl+T/W/N";
+	setMode(mode);
+});
+// Browsers without Keyboard Lock (Firefox, Safari) cannot do this at all: no button there.
+if (!(navigator.keyboard && navigator.keyboard.lock)) $("btnFull").hidden = true;
+const MOUSE = { 1: "BUTTON3", 3: "BUTTON4", 4: "BUTTON5" };   // left and right stay free for click and clear
+window.addEventListener("mousedown", e => {
+	const name = MOUSE[e.button];
+	if (!name || typing(e)) return;
+	if (press(combo(e, name))) e.preventDefault();
+});
+for (const ev of ["mouseup", "auxclick"]) window.addEventListener(ev, e => {
+	const name = MOUSE[e.button];
+	if (name && !typing(e) && (mode === "bind" ? hovered : findBound(combo(e, name)))) e.preventDefault();
+});
+$("bars").addEventListener("mouseenter", () => { overBars = true; });
+$("bars").addEventListener("mouseleave", () => { overBars = false; });
+window.addEventListener("wheel", e => {
+	if (!overBars || typing(e) || !e.deltaY) return;
+	const k = combo(e, e.deltaY < 0 ? "MOUSEWHEELUP" : "MOUSEWHEELDOWN");
+	if (mode === "bind" ? !hovered : !findBound(k)) return;   // otherwise let the panel scroll
+	e.preventDefault(); press(k);
+}, { passive: false });
+
+// ---------------------------------------------------------------------
+// Top bar
+// ---------------------------------------------------------------------
+function setMode(m) {
+	mode = m;
+	document.body.classList.toggle("bind", m === "bind");
+	$("modeTry").classList.toggle("on", m === "try");
+	$("modeBind").classList.toggle("on", m === "bind");
+	$("hint").textContent = m === "bind"
+		? "Bind mode: hover a slot and press a key, a mouse button (middle, 4, 5) or roll the wheel, with any Ctrl / Shift / Alt. Esc on a slot unbinds it. " + (keysLocked
+			? "All keys are captured; hold Esc to leave fullscreen."
+			: "The browser keeps Ctrl+T, Ctrl+W, Ctrl+N and a few others: turn on the Ctrl / Alt / Shift toggles above and press only the key, or double-click a slot to set the binding by hand." + ($("btnFull").hidden ? "" : " The fullscreen button lets you press them for real."))
+		: "Try mode: press a bound key to fire its slot. Drag abilities onto slots, drag a slot elsewhere to move it, right-click or drag it off the bars to clear it. The Ctrl / Alt / Shift toggles count as held modifiers.";
+	renderBars();
+}
+for (const [id, m] of [["modCtrl", "ctrl"], ["modAlt", "alt"], ["modShift", "shift"]]) $(id).addEventListener("click", e => {
+	vmod[m] = !vmod[m];
+	e.currentTarget.classList.toggle("on", vmod[m]);
+	e.currentTarget.setAttribute("aria-pressed", vmod[m]);
+	e.currentTarget.blur();
+});
+$("modeTry").addEventListener("click", e => { setMode("try"); e.target.blur(); });
+$("modeBind").addEventListener("click", e => { setMode("bind"); e.target.blur(); });
+
+for (const c of CLASSES) $("cls").append(h("option", { value: c }, c[0].toUpperCase() + c.slice(1)));
+$("cls").value = state.cls;
+$("cls").addEventListener("change", e => { state.cls = e.target.value; save(); renderList(); renderBars(); e.target.blur(); });
+$("q").addEventListener("input", renderList);
+$("allRanks").checked = state.allRanks;
+$("allRanks").addEventListener("change", e => { state.allRanks = e.target.checked; save(); renderList(); e.target.blur(); });
+$("btnAdd").addEventListener("click", addIds);
+$("addIds").addEventListener("keydown", e => { if (e.key === "Enter") addIds(); });
+$("btnMacro").addEventListener("click", () => openMacro(null));
+
+$("btnExport").addEventListener("click", () => {
+	const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: "application/json" }));
+	const a = h("a", { href: url, download: "wow-forever-keybindings.json" });
+	document.body.append(a); a.click(); a.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$("btnImport").addEventListener("click", () => $("fileImport").click());
+$("fileImport").addEventListener("change", async e => {
+	const f = e.target.files[0]; e.target.value = "";
+	if (!f) return;
+	try {
+		const parsed = JSON.parse(await f.text());
+		if (!parsed || typeof parsed !== "object" || !parsed.layouts) throw new Error("not a layout file");
+		state = sanitize(parsed);
+		$("cls").value = state.cls; $("allRanks").checked = state.allRanks;
+		save(); renderList(); renderBars(); toast("Layout imported");
+	} catch (err) { toast("Import failed: not a valid layout file"); }
+});
+$("btnReset").addEventListener("click", () => {
+	if (!confirm(`Reset all bars and bindings of the ${state.cls}? Macros and added spells are kept.`)) return;
+	state.layouts[state.cls] = newLayout(); save(); renderBars();
+});
+
+renderList();
+setMode("try");
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+# WoW Forever Keybindings Playground: Plan
+
+Target: `tools/wow-forever-keybindings.html`, a single self-contained page (HTML + CSS + JS in one file, no build step, opened directly from disk) for trying out action bar layouts and keybindings for WoW Forever. All classes are supported by the data model; the priest is populated first.
+
+## Spell data source: Wowhead (decided)
+
+Checked on 2026-11-26:
+
+- **Lookup by ID.** `https://nether.wowhead.com/forever/tooltip/spell/<id>` returns JSON with `name`, `icon` and the tooltip HTML, and sends `access-control-allow-origin: *`, so the page can call it directly, even when opened from disk. An unknown ID returns HTTP 404 with `{"error": ...}`.
+- **Icons.** `https://wow.zamimg.com/images/wow/icons/large/<icon>.jpg`, loaded as plain images, with a placeholder (spell initials) when the image fails or the machine is offline.
+- **Rank.** The tooltip JSON has no rank field and the tooltip checked (spell 17, Power Word: Shield) shows no rank text. Rank is therefore an optional field: taken from the tooltip when a `Rank N` text is present, otherwise typed by hand, otherwise left blank.
+- **Spell lists per class.** The Wowhead database pages (`/forever/spells/...`, `/forever/spell=<id>`) answer 403 to scripted requests, so the list of priest spell IDs cannot be scraped from here. That block is left alone. The ID list comes from elsewhere; see "Priest data".
+
+## Priest data (done)
+
+The priest list embedded in the page has 236 entries (56 spells with all their ranks). Sources: a user-supplied ID list, cross-checked with the Wowhead links of Method's WoW Forever priest spell page (235 IDs). Every embedded ID was resolved on the Wowhead tooltip endpoint (name, "Requires Priest"), and ranks were assigned by required level.
+
+- From the supplied list: 201 IDs confirmed, plus Priest Racial Ability (459695), which Method does not list.
+- Wrong or absent in the supplied list, recovered from the Method page and verified: Penance (402174, 1240720, 1240721, 1316995), Prayer of Mending (401859, 1240826, 1240827), Shadow Word: Death (1309595, 1309633, 1309635, 1309636), Divine Grace (7 ranks, 1277370 to 1277378), Confounding Flash (1277455), Contingency Plan (1277462, 1277634, 1277638 to 1277640), the lower ranks of Dark Sacrifice (1277324 to 1277328) and Chastise (1277331 to 1277335), Renew rank 10 (25315), Prayer of Healing rank 5 (25316).
+- Dropped: Binding Heal (32546) and Elune's Grace ranks 2 to 5 do not exist in the Forever database; the Penance sub-effects (402289, 1316993, 1316994) are not action bar spells.
+- Passive talents (for example Divine Aegis) are not listed: they cannot be placed on a bar.
+
+## Open questions
+
+1. **Other classes.** No data yet; each needs its own verified ID list (the Method page has one per class).
+2. **Default bar shapes.** Assumed 12 slots in 1 row for every bar, with the game's default keys (1 to 0, -, =) on Action Bar 1.
+
+## Status
+
+Built: `tools/wow-forever-keybindings.html`, all features below, priest data only.
+
+## Layout
+
+- **Left panel (spellbook).** Class selector (priest first), text filter, and the list of abilities: icon, name, rank. A second section in the same panel lists the macros. Every row is draggable.
+- **Right panel (action bars).** The 8 action bars, each with its name and slot / row settings on the left and its grid of slots on the right. The slot size is chosen automatically (22 to 56 px) so that all eight bars fit the panel without scrolling; bars sit side by side when the window is wide enough.
+- **Top bar.** Mode switch (try / bind keys), export, import, reset.
+
+## Data model
+
+```
+state = {
+  class: "priest",
+  spells: { priest: [{ id, name, rank, icon }], ... },   // built-in, per class
+  customSpells: { priest: [...] },                       // added by spell ID
+  macros: [{ id, name, icon, body }],
+  bars: [{ slots: 12, rows: 1, buttons: [{ action, binding }] }]   // x8
+}
+```
+
+- `action` is `{ type: "spell" | "macro", id }` or empty.
+- Built-in spells live in one per-class constant, so adding a class is a data-only change.
+- Bars and bindings are stored per class, so switching class switches the whole layout.
+
+## Features
+
+1. **Spell list.** Rendered from built-in plus custom spells of the selected class, sorted by name then rank, filtered by the search box.
+2. **Add by spell ID.** A form takes one ID, or a pasted list of IDs, and resolves each against the Wowhead tooltip endpoint (name and icon; rank when present). Requests run one at a time. If the lookup fails (offline, unknown ID), the form falls back to manual entry of name, rank and icon. Rank stays editable afterwards. Custom spells can be removed.
+3. **Fake macros.** Create, edit and delete a macro with a name, an icon (picked from the icons already known to the page, or the placeholder) and a free-text body. Macros do nothing; they exist to occupy slots.
+4. **Bar configuration.** Per bar: slot count (1 to 12) and row count (1 to the slot count). Columns are derived as `ceil(slots / rows)` and laid out with CSS grid. Reducing the slot count keeps the hidden buttons' content, so growing the bar again restores them.
+5. **Drag and drop.** HTML5 drag and drop from the list to a slot. Dropping on a filled slot replaces it; dragging slot to slot swaps; dragging a slot out of the bars, or right-clicking it, clears it.
+6. **Keybinding per slot.** In bind mode (the game's quick keybind gesture), hovering a slot and pressing a key, a mouse button (middle, 4, 5) or rolling the wheel, with any Ctrl / Shift / Alt, binds it. Escape on a hovered slot unbinds it. The binding is shown in the slot corner in short form (for example `s-2`, `c-F`, `M4`, `MWU`).
+   - Bindings are stored by physical key with the game's names (`ALT-CTRL-SHIFT-KEY`). The label shown follows the keyboard layout: taken from the browser where available, otherwise learned the first time the key is pressed.
+   - A binding already used elsewhere is moved to the new slot (as the game does), with a short notice naming the slot that lost it.
+7. **Try mode.** Pressing a bound key flashes its slot and appends the action name to a small log, so a layout can be tested by hand. Unbound keys are shown as such in the log.
+8. **Persistence.** `localStorage` autosave, plus JSON export and import to move a layout between browsers. Reads and writes are wrapped so the page still works when storage is unavailable.
+
+## Known limits
+
+- A page in a normal tab never receives Ctrl+T, Ctrl+W, Ctrl+N and a few other browser shortcuts. Two ways around it:
+  - **Modifier toggles**: the Ctrl / Alt / Shift buttons in the top bar count as held modifiers while on, in both modes, so a combination taken by the browser or the OS (for example Alt+` on GNOME) is bound and tried by pressing only the key.
+  - **Fullscreen: capture Ctrl+T/W/N** (button shown only where supported): fullscreen plus the Keyboard Lock API, which hands those shortcuts to the page. Chromium-based browsers only; holding Esc leaves fullscreen.
+  - **Manual binding**: in bind mode, double-clicking a slot opens a dialog to compose the binding (modifiers plus key name) without pressing it. Such a binding is shown on the slot but can only be tried where the browser delivers the key.
+- Everything else (Ctrl+F, Ctrl+S, Ctrl+P, F1, Tab…) is swallowed by the page while it has focus. Reload, zoom and developer-tools shortcuts are left alone unless they are bound.
+- OS and window-manager shortcuts (Alt+Tab, Alt+F4, Super…) are out of reach in every case.
+- The page models bindings as labels on slots; it does not read or write the game's `bindings-cache.wtf`.
+
+## Build order
+
+1. Page skeleton, state, persistence, class selector.
+2. Bars: rendering, slot and row configuration.
+3. Spell list with a handful of placeholder entries; drag and drop, replace, swap, clear.
+4. Binding capture, duplicate handling, try mode with log.
+5. Macros.
+6. Add by spell ID with manual fallback.
+7. Real priest data, resolved through Wowhead and embedded (see "Priest data"); then the other classes.
+8. Export / import, polish.
+
+## Verification
+
+Opened in a browser from disk, checked by hand and with a scripted run (headless browser):
+
+- every priest entry shows icon, name and rank; the filter narrows the list;
+- a spell added by ID appears in the list and survives a reload; the manual fallback works offline;
+- a macro can be created, dragged to a slot, edited and deleted (its slots empty out);
+- each of the 8 bars accepts slot and row changes and re-flows correctly (for example 12x1, 6x2, 4x3, 7 slots in 2 rows);
+- drop, replace, swap and clear behave as described;
+- bindings with modifiers, mouse buttons and wheel are captured and displayed; rebinding a used key moves it;
+- in try mode a bound key flashes the right slot;
+- export, reset, import returns the same layout.
