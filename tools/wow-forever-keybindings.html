@@ -28,10 +28,11 @@ button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); 
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 header {
-	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-	padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+	display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+	padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
 }
-header h1 { font-size: 16px; margin: 0 8px 0 0; color: var(--gold); font-weight: 600; }
+header h1 { font-size: 15px; margin: 0 4px 0 0; color: var(--gold); font-weight: 600; white-space: nowrap; }
+header button { font-size: 13px; padding: 3px 7px; white-space: nowrap; }
 .seg { display: inline-flex; }
 .seg button { border-radius: 0; margin-left: -1px; }
 .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
@@ -63,14 +64,14 @@ main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
 	font-size: 12px; font-weight: 700; color: var(--gold); overflow: hidden; position: relative; }
 .ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
-#bars { overflow: auto; padding: 12px; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px 12px; }
-.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 12px; }
-.bar-head { width: 150px; flex: none; display: grid; gap: 3px; }
+#bars { overflow: auto; padding: 10px 12px; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 12px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; display: flex; align-items: center; gap: 12px; }
+.bar-head { width: 256px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .bar-head b { color: var(--gold); }
 .bar-head .dim { color: var(--dim); font-size: 12px; margin-left: 6px; }
 .bar-head .cfg { display: flex; gap: 8px; }
 .bar-head label { color: var(--dim); font-size: 11px; display: flex; gap: 4px; align-items: center; }
-.bar-head input { width: 44px; padding: 1px 4px; font-size: 12px; }
+.bar-head input { width: 40px; padding: 0 3px; font-size: 12px; }
 .grid { display: grid; gap: 4px; grid-auto-rows: var(--slot); }
 .slot { width: var(--slot); height: var(--slot); position: relative; border-radius: 5px;
 	border: 1px solid #55493a; background: #0e0c0a; user-select: none; }
@@ -79,9 +80,20 @@ main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
 	text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000; pointer-events: none; z-index: 2; }
 .slot .mac { position: absolute; bottom: 1px; left: 2px; right: 2px; font-size: 9px; color: #fff; text-align: center;
 	text-shadow: 0 0 2px #000, 1px 1px 0 #000; white-space: nowrap; overflow: hidden; pointer-events: none; z-index: 2; }
+.slot .rank { position: absolute; bottom: 0; right: 2px; font-size: 10px; font-weight: 700; color: var(--gold);
+	text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000; pointer-events: none; z-index: 2; }
 .slot.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 body.bind .slot { cursor: crosshair; }
 body.bind .slot.target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.acts { flex-basis: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.acts .grp { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.acts .grp > b { color: var(--gold); width: 90px; flex: none; }
+.act { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px 1px 2px; border: 1px solid #55493a; border-radius: 5px; background: #0e0c0a; font-size: 12px; user-select: none; transition: transform .06s; }
+.act kbd { font: inherit; font-weight: 700; min-width: 30px; text-align: center; padding: 1px 4px; border-radius: 3px; background: var(--panel2); color: #fff; }
+.act kbd.none { color: var(--dim); font-weight: 400; }
+body.bind .act { cursor: crosshair; }
+body.bind .act.target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.act.fire { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--gold); transform: scale(.96); }
 .slot.fire { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--gold); transform: scale(.94); }
 .slot { transition: transform .06s; }
 
@@ -114,6 +126,7 @@ dialog .note.err { color: var(--bad); }
 	#list { max-height: 45vh; }
 	#bars { overflow: visible; }
 	.bar { max-width: 100%; flex-wrap: wrap; }
+	.bar-head { width: auto; }
 	.grid { overflow-x: auto; }
 }
 </style>
@@ -134,7 +147,9 @@ dialog .note.err { color: var(--bad); }
 	<span class="spacer"></span>
 	<button id="btnExport">Export</button>
 	<button id="btnImport">Import</button>
-	<button id="btnReset" title="Reset bars and bindings of the current class">Reset class</button>
+	<button id="btnClear" title="Remove every key binding of the current class: bar slots and common actions. Abilities stay on the bars.">Clear bindings</button>
+	<button id="btnClearSpells" title="Empty every slot of the current class: spells and macros leave the bars. Key bindings stay.">Clear spells</button>
+	<button id="btnReset" title="Back to the starting point for the current class: empty bars, default sizes, default keys">Reset class</button>
 	<input type="file" id="fileImport" accept="application/json,.json" hidden>
 	<div id="hint"></div>
 </header>
@@ -460,6 +475,21 @@ const BUILTIN = {
 		[1309636,"Shadow Word: Death",4,"spell_shadow_demonicfortitude",56,"forever"]
 	]
 };
+// Common game actions that are bound to keys without sitting on a bar: [id, group, name, default key].
+// The defaults are the game's usual ones; ids are stored in saved layouts, so never renumber them.
+const ACTION_GROUPS = { move: "Movement", target: "Targeting", ui: "Interface" };
+const ACTIONS = [
+	[1, "move", "Move Forward", "W"], [2, "move", "Move Backward", "S"], [3, "move", "Turn Left", "A"], [4, "move", "Turn Right", "D"],
+	[5, "move", "Strafe Left", "Q"], [6, "move", "Strafe Right", "E"], [7, "move", "Jump", "SPACE"], [8, "move", "Toggle Autorun", "NUMLOCK"],
+	[9, "move", "Sit / Stand", "X"], [10, "move", "Toggle Run / Walk", "NUMPADDIVIDE"],
+	[20, "target", "Target Nearest Enemy", "TAB"], [21, "target", "Target Previous Enemy", "SHIFT-TAB"], [22, "target", "Target Nearest Friend", "CTRL-TAB"],
+	[23, "target", "Target Self", "F1"], [24, "target", "Target Party 1", "F2"], [25, "target", "Target Party 2", "F3"],
+	[26, "target", "Target Party 3", "F4"], [27, "target", "Target Party 4", "F5"], [28, "target", "Target Pet", "SHIFT-F1"],
+	[29, "target", "Target Last Target", "G"], [30, "target", "Assist Target", "F"], [31, "target", "Attack Target", "T"],
+	[32, "target", "Target Last Hostile", ""], [33, "target", "Clear Target", ""],
+	[40, "ui", "Open All Bags", "B"], [41, "ui", "Character", "C"], [42, "ui", "Spellbook", "P"], [43, "ui", "Talents", "N"],
+	[44, "ui", "Quest Log", "L"], [45, "ui", "World Map", "M"], [46, "ui", "Social", "O"], [47, "ui", "Reply Whisper", "R"],
+];
 const GROUPS = { discipline: "Discipline", holy: "Holy", shadow: "Shadow", racial: "Racial", forever: "New in Forever", custom: "Added by ID" };
 const TOOLTIP_URL = id => `https://nether.wowhead.com/forever/tooltip/spell/${id}`;
 const ICON_URL = icon => `https://wow.zamimg.com/images/wow/icons/large/${icon}.jpg`;
@@ -475,7 +505,7 @@ function newLayout() {
 	return { bars: Array.from({ length: BAR_COUNT }, (_, b) => ({
 		slots: MAX_SLOTS, rows: 1,
 		btn: Array.from({ length: MAX_SLOTS }, (_, i) => ({ a: null, k: b === 0 ? firstBar[i] : "" })),
-	})) };
+	})), acts: Object.fromEntries(ACTIONS.map(a => [a[0], a[3]])) };
 }
 function newState() {
 	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], layouts: {}, nextMacro: 1, labels: {} };
@@ -502,6 +532,11 @@ function sanitize(s) {
 					btn.a = sb.a && (sb.a.t === "s" || sb.a.t === "m") && Number.isInteger(sb.a.id) ? { t: sb.a.t, id: sb.a.id } : null;
 				});
 			});
+			// layouts saved before the common actions existed get the defaults that do not clash with their bars
+			const used = new Set(lay.bars.flatMap(bar => bar.btn.map(x => x.k)));
+			for (const a of ACTIONS) lay.acts[a[0]] = L.acts && typeof L.acts === "object"
+				? (typeof L.acts[a[0]] === "string" ? L.acts[a[0]].slice(0, 40) : "")
+				: (used.has(a[3]) ? "" : a[3]);
 			d.layouts[c] = lay;
 		}
 	}
@@ -523,7 +558,7 @@ function customList() { return state.custom[state.cls] || (state.custom[state.cl
 
 let mode = "try";          // "try" | "bind"
 let drag = null;           // { a: action, from: [bar, slot] | null }
-let hovered = null;        // [bar, slot] under the pointer
+let hovered = null;        // binding target under the pointer: [bar, slot] or { act: id }
 let overBars = false;
 
 // ---------------------------------------------------------------------
@@ -733,13 +768,32 @@ function renderBars() {
 				onchange: e => { fn(clamp(parseInt(e.target.value, 10) || 1, 1, max)); save(); renderBars(); } }));
 		root.append(h("div", { class: "bar" },
 			h("div", { class: "bar-head" },
-				h("div", null, h("b", null, `Action Bar ${b + 1}`), h("span", { class: "dim" }, `${cols} × ${bar.rows}`)),
+				h("b", null, `Action Bar ${b + 1}`),
 				h("div", { class: "cfg" },
 					num("Slots", bar.slots, MAX_SLOTS, v => { bar.slots = v; bar.rows = Math.min(bar.rows, v); }),
 					num("Rows", bar.rows, bar.slots, v => { bar.rows = v; }))),
 			grid));
 	});
+	// Movement sits above the bars, targeting (and the interface keys) below them.
+	const group = g => {
+		const row = h("div", { class: "grp" }, h("b", null, ACTION_GROUPS[g]));
+		for (const a of ACTIONS) if (a[1] === g) row.append(actEl(a));
+		return h("div", { class: "acts" }, row);
+	};
+	root.prepend(group("move"));
+	root.append(group("target"), group("ui"));
 	fitBars();
+}
+function actEl(a) {
+	const id = a[0], k = layout().acts[id];
+	const el = h("span", { class: "act", id: `a-${id}`, title: a[2] + (k ? ` — ${prettyKey(k)}` : " — unbound"),
+		onmouseenter: () => { hovered = { act: id }; if (mode === "bind") el.classList.add("target"); },
+		onmouseleave: () => { hovered = null; el.classList.remove("target"); },
+		onclick: () => { if (mode === "try") fireTarget({ act: id }, "click"); },
+		ondblclick: () => { if (mode === "bind") openKey({ act: id }); },
+	}, h("kbd", { class: k ? "" : "none" }, k ? shortKey(k) : "–"), a[2]);
+	if (mode === "bind" && hovered && hovered.act === id) el.classList.add("target");
+	return el;
 }
 // Pick the largest slot size at which all eight bars fit the panel without scrolling.
 function fitBars() {
@@ -764,11 +818,12 @@ function slotEl(b, i) {
 		onmouseleave: () => { hovered = null; el.classList.remove("target"); },
 		oncontextmenu: e => { e.preventDefault(); if (btn.a) { btn.a = null; save(); renderBars(); } },
 		onclick: () => { if (mode === "try") fire(b, i, "click"); },
-		ondblclick: () => { if (mode === "bind") openKey(b, i); },
+		ondblclick: () => { if (mode === "bind") openKey([b, i]); },
 	});
 	if (x) {
 		el.append(iconEl(x.icon, x.name));
 		if (x.macro) el.append(h("span", { class: "mac" }, x.name));
+		if (x.rank) el.append(h("span", { class: "rank" }, "R" + x.rank));
 	}
 	if (btn.k) el.append(h("span", { class: "key" }, shortKey(btn.k)));
 	if (mode === "bind" && hovered && hovered[0] === b && hovered[1] === i) el.classList.add("target");
@@ -854,21 +909,35 @@ function shortKey(k) {
 	key = SHORT[key] || key.replace(/^NUMPAD(\d)$/, "N$1").replace(/^BUTTON(\d)$/, "M$1");
 	return m[1].replace("ALT-", "a").replace("CTRL-", "c").replace("SHIFT-", "s") + (m[1] ? "-" : "") + key;
 }
-function findBound(k) {
-	const bars = layout().bars;
-	for (let b = 0; b < bars.length; b++) for (let i = 0; i < bars[b].slots; i++) if (bars[b].btn[i].k === k) return [b, i];
-	return null;
+// A binding target is a bar slot, [bar, slot], or a common action, { act: id }.
+function getKey(t) { return Array.isArray(t) ? layout().bars[t[0]].btn[t[1]].k : layout().acts[t.act]; }
+function setKey(t, k) { if (Array.isArray(t)) layout().bars[t[0]].btn[t[1]].k = k; else layout().acts[t.act] = k; }
+function targetName(t) { return Array.isArray(t) ? `Action Bar ${t[0] + 1}, slot ${t[1] + 1}` : ACTIONS.find(a => a[0] === t.act)[2]; }
+function sameTarget(a, b) { return Array.isArray(a) ? Array.isArray(b) && a[0] === b[0] && a[1] === b[1] : !Array.isArray(b) && a.act === b.act; }
+function allTargets() {
+	const out = [], bars = layout().bars;
+	for (let b = 0; b < bars.length; b++) for (let i = 0; i < bars[b].slots; i++) out.push([b, i]);
+	for (const a of ACTIONS) out.push({ act: a[0] });
+	return out;
 }
-function bind(b, i, k) {
+function findBound(k) { return allTargets().find(t => getKey(t) === k) || null; }
+function bindTarget(t, k) {
 	const bars = layout().bars;
-	bars.forEach((bar, bb) => bar.btn.forEach((btn, ii) => {
-		if (btn.k === k && !(bb === b && ii === i)) {
-			btn.k = "";
-			toast(`${prettyKey(k)} moved here from Action Bar ${bb + 1}, slot ${ii + 1}`);
-		}
-	}));
-	bars[b].btn[i].k = k;
+	// hidden slots of a shortened bar are swept too, so a key never ends up bound twice
+	const every = allTargets().concat(bars.flatMap((bar, b) => bar.btn.map((_, i) => [b, i]).slice(bar.slots)));
+	for (const o of every) if (getKey(o) === k && !sameTarget(o, t)) {
+		setKey(o, "");
+		toast(`${prettyKey(k)} moved here from ${targetName(o)}`);
+	}
+	setKey(t, k);
 	save(); renderBars();
+}
+function bind(b, i, k) { bindTarget([b, i], k); }
+function fireTarget(t, k) {
+	if (Array.isArray(t)) { fire(t[0], t[1], k); return; }
+	const el = $(`a-${t.act}`);
+	if (el) { el.classList.add("fire"); setTimeout(() => el.classList.remove("fire"), 160); }
+	logLine(k, targetName(t), false);
 }
 function fire(b, i, k) {
 	const el = $(`s-${b}-${i}`), x = resolve(layout().bars[b].btn[i].a);
@@ -889,11 +958,11 @@ function typing(e) {
 function press(k) {
 	if (mode === "bind") {
 		if (!hovered) return false;
-		bind(hovered[0], hovered[1], k);
+		bindTarget(hovered, k);
 		return true;
 	}
 	const hit = findBound(k);
-	if (hit) { fire(hit[0], hit[1], k); return true; }
+	if (hit) { fireTarget(hit, k); return true; }
 	logLine(k, "not bound", true);
 	return false;
 }
@@ -901,7 +970,7 @@ window.addEventListener("keydown", e => {
 	if (typing(e) || e.metaKey) return;
 	if (mode === "bind" && e.code === "Escape") {
 		e.preventDefault();
-		if (hovered) { layout().bars[hovered[0]].btn[hovered[1]].k = ""; save(); renderBars(); } else setMode("try");
+		if (hovered) { setKey(hovered, ""); save(); renderBars(); } else setMode("try");
 		return;
 	}
 	const name = keyName(e);
@@ -915,10 +984,10 @@ const PASS_THROUGH = new Set(["F5", "F11", "F12", "CTRL-R", "CTRL-SHIFT-R", "CTR
 
 // Manual binding, for combinations the browser never delivers ------------
 let keySlot = null;
-function openKey(b, i) {
-	keySlot = [b, i];
-	const k = layout().bars[b].btn[i].k, m = k.match(/^((?:ALT-|CTRL-|SHIFT-)*)(.*)$/);
-	$("keyTitle").textContent = `Set binding by hand: Action Bar ${b + 1}, slot ${i + 1}`;
+function openKey(t) {
+	keySlot = t;
+	const k = getKey(t), m = k.match(/^((?:ALT-|CTRL-|SHIFT-)*)(.*)$/);
+	$("keyTitle").textContent = `Set binding by hand: ${targetName(t)}`;
 	$("kAlt").checked = m[1].includes("ALT-"); $("kCtrl").checked = m[1].includes("CTRL-"); $("kShift").checked = m[1].includes("SHIFT-");
 	$("kKey").value = m[2];
 	$("dlgKey").showModal(); $("kKey").focus();
@@ -928,11 +997,11 @@ $("keyForm").addEventListener("submit", () => {
 	if (!typed || !keySlot) return;
 	// a typed character may be a layout label: map it back to the physical key it stands for
 	const name = Object.keys(state.labels).find(n => state.labels[n] === typed) || typed;
-	bind(keySlot[0], keySlot[1], ($("kAlt").checked ? "ALT-" : "") + ($("kCtrl").checked ? "CTRL-" : "") + ($("kShift").checked ? "SHIFT-" : "") + name);
+	bindTarget(keySlot, ($("kAlt").checked ? "ALT-" : "") + ($("kCtrl").checked ? "CTRL-" : "") + ($("kShift").checked ? "SHIFT-" : "") + name);
 });
 $("kCancel").addEventListener("click", () => $("dlgKey").close());
 $("kClear").addEventListener("click", () => {
-	if (keySlot) { layout().bars[keySlot[0]].btn[keySlot[1]].k = ""; save(); renderBars(); }
+	if (keySlot) { setKey(keySlot, ""); save(); renderBars(); }
 	$("dlgKey").close();
 });
 
@@ -984,7 +1053,7 @@ function setMode(m) {
 	$("modeTry").classList.toggle("on", m === "try");
 	$("modeBind").classList.toggle("on", m === "bind");
 	$("hint").textContent = m === "bind"
-		? "Bind mode: hover a slot and press a key, a mouse button (middle, 4, 5) or roll the wheel, with any Ctrl / Shift / Alt. Esc on a slot unbinds it. " + (keysLocked
+		? "Bind mode: hover a slot or a common action and press a key, a mouse button (middle, 4, 5) or roll the wheel, with any Ctrl / Shift / Alt. Esc on a slot unbinds it. " + (keysLocked
 			? "All keys are captured; hold Esc to leave fullscreen."
 			: "The browser keeps Ctrl+T, Ctrl+W, Ctrl+N and a few others: turn on the Ctrl / Alt / Shift toggles above and press only the key, or double-click a slot to set the binding by hand." + ($("btnFull").hidden ? "" : " The fullscreen button lets you press them for real."))
 		: "Try mode: press a bound key to fire its slot. Drag abilities onto slots, drag a slot elsewhere to move it, right-click or drag it off the bars to clear it. The Ctrl / Alt / Shift toggles count as held modifiers.";
@@ -1026,6 +1095,20 @@ $("fileImport").addEventListener("change", async e => {
 		$("cls").value = state.cls; $("allRanks").checked = state.allRanks;
 		save(); renderList(); renderBars(); toast("Layout imported");
 	} catch (err) { toast("Import failed: not a valid layout file"); }
+});
+$("btnClear").addEventListener("click", e => {
+	e.currentTarget.blur();
+	if (!confirm(`Remove all key bindings of the ${state.cls}? Abilities stay on the bars.`)) return;
+	const L = layout();
+	for (const bar of L.bars) for (const btn of bar.btn) btn.k = "";
+	for (const a of ACTIONS) L.acts[a[0]] = "";
+	save(); renderBars(); toast("All bindings cleared");
+});
+$("btnClearSpells").addEventListener("click", e => {
+	e.currentTarget.blur();
+	if (!confirm(`Remove all spells and macros from the bars of the ${state.cls}? Key bindings stay.`)) return;
+	for (const bar of layout().bars) for (const btn of bar.btn) btn.a = null;
+	save(); renderBars(); toast("All bars emptied");
 });
 $("btnReset").addEventListener("click", () => {
 	if (!confirm(`Reset all bars and bindings of the ${state.cls}? Macros and added spells are kept.`)) return;

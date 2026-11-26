@@ -32,7 +32,8 @@ Built: `tools/wow-forever-keybindings.html`, all features below, priest data onl
 ## Layout
 
 - **Left panel (spellbook).** Class selector (priest first), text filter, and the list of abilities: icon, name, rank. A second section in the same panel lists the macros. Every row is draggable.
-- **Right panel (action bars).** The 8 action bars, each with its name and slot / row settings on the left and its grid of slots on the right. The slot size is chosen automatically (22 to 56 px) so that all eight bars fit the panel without scrolling; bars sit side by side when the window is wide enough.
+- **Right panel.** From top to bottom: the movement keys, the 8 action bars, the targeting keys, the interface keys. Each bar has its name and slot / row settings on the left and its grid of slots on the right. The slot size is chosen automatically (22 to 56 px) so that everything fits the panel without scrolling.
+- **Common actions.** Movement, targeting and interface actions are game keybindings that do not sit on a bar. Each is a chip showing its key and name, pre-set with the game's default key, and is bound, unbound and tried exactly like a slot. A key is unique across slots and common actions: binding it somewhere moves it.
 - **Top bar.** Mode switch (try / bind keys), export, import, reset.
 
 ## Data model
