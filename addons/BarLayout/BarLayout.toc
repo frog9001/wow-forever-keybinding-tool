@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: BarLayout
+## Notes: Applies an action bar and keybinding layout made in the WoW Forever keybindings tool, and exports the current one.
+## Author: Francesco 'Frog' Rogo
+## Version: 0.1.0
+## SavedVariables: BarLayoutDB
+
+BarLayout.lua

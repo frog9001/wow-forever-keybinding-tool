@@ -112,6 +112,8 @@ dialog h2 { margin: 0 0 12px; font-size: 15px; color: var(--gold); }
 dialog form { display: grid; gap: 10px; }
 dialog label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; }
 dialog label[hidden] { display: none; }
+#dlgGame { width: min(640px, calc(100vw - 32px)); }
+#gText { min-height: 260px; white-space: pre; font-size: 12px; }
 dialog textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, monospace; }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
 dialog .note { color: var(--dim); font-size: 12px; margin: 0; }
@@ -149,6 +151,7 @@ dialog .note.err { color: var(--bad); }
 	<button id="btnSave" title="Write the layout to the file last saved or loaded. Asks for a file the first time.">Save</button>
 	<button id="btnSaveAs" title="Choose a file name and location, then write the layout there">Save as</button>
 	<button id="btnLoad" title="Replace the current layout with one read from a file">Load</button>
+	<button id="btnGame" title="Send the layout of the current class to the game, or bring the game's layout here, as text for the BarLayout addon">Game</button>
 	<button id="btnClear" title="Remove every key binding of the current class: bar slots and common actions. Abilities stay on the bars.">Clear bindings</button>
 	<button id="btnClearSpells" title="Empty every slot of the current class: spells, macros and items leave the bars. Key bindings stay.">Clear spells</button>
 	<button id="btnReset" title="Back to the starting point for the current class: empty bars, default sizes, default keys">Reset class</button>
@@ -193,6 +196,20 @@ dialog .note.err { color: var(--bad); }
 			<button type="button" id="mDelete" style="margin-right:auto">Delete</button>
 			<button type="button" id="mCancel">Cancel</button>
 			<button type="submit" class="on">Save</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="dlgGame">
+	<h2 id="gameTitle">Game</h2>
+	<form method="dialog">
+		<p class="note">Text for the BarLayout addon (<code>/barlayout</code> in game). To the game: Copy, paste it in the addon window, Apply. From the game: Export in the addon, copy the text, paste it here in place of this one, Import.</p>
+		<textarea id="gText" spellcheck="false" aria-label="Layout text"></textarea>
+		<p class="note err" id="gErr"></p>
+		<div class="actions">
+			<button type="button" id="gCopy" style="margin-right:auto">Copy</button>
+			<button type="button" id="gImport">Import</button>
+			<button type="button" id="gClose">Close</button>
 		</div>
 	</form>
 </dialog>
@@ -2506,6 +2523,102 @@ $("fileImport").addEventListener("change", async e => {
 	const f = e.target.files[0]; e.target.value = "";
 	if (f) loadText(await f.text(), { name: f.name });
 });
+// Game exchange: the layout of one class as text for the BarLayout addon ------
+// One record per line, fields separated by spaces; text fields are percent-encoded and "_" is an
+// empty field. See addons/BarLayout/BarLayout.lua for the records.
+const GAME_HEADER = "WFKB1";
+// Binding command of each common action, by action id. Keep in step with COMMANDS in the addon.
+const ACT_COMMANDS = { 1: "MOVEFORWARD", 2: "MOVEBACKWARD", 3: "TURNLEFT", 4: "TURNRIGHT", 5: "STRAFELEFT", 6: "STRAFERIGHT",
+	7: "JUMP", 8: "TOGGLEAUTORUN", 9: "SITORSTAND", 10: "TOGGLERUN",
+	20: "TARGETNEARESTENEMY", 21: "TARGETPREVIOUSENEMY", 22: "TARGETNEARESTFRIEND", 23: "TARGETSELF",
+	24: "TARGETPARTYMEMBER1", 25: "TARGETPARTYMEMBER2", 26: "TARGETPARTYMEMBER3", 27: "TARGETPARTYMEMBER4",
+	28: "TARGETPET", 29: "TARGETLASTTARGET", 30: "ASSISTTARGET", 31: "ATTACKTARGET", 32: "TARGETLASTHOSTILE",
+	40: "OPENALLBAGS", 41: "TOGGLECHARACTER0", 42: "TOGGLESPELLBOOK", 43: "TOGGLETALENTS", 44: "TOGGLEQUESTLOG",
+	45: "TOGGLEWORLDMAP", 46: "TOGGLESOCIAL", 47: "REPLY" };
+function gEnc(v) {
+	const t = v === null || v === undefined ? "" : String(v);
+	return t === "" ? "_" : encodeURIComponent(t).replace(/[_!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+function gDec(t) {
+	if (t === undefined || t === "_") return "";
+	try { return decodeURIComponent(t); } catch (e) { return t; }
+}
+function gameText() {
+	const L = layout(), lines = [`${GAME_HEADER} ${state.cls}`], macros = new Set();
+	L.bars.forEach((bar, b) => {
+		lines.push(`bar ${b + 1} ${bar.slots} ${bar.rows}`);
+		for (let i = 0; i < bar.slots; i++) {
+			const btn = bar.btn[i], x = resolve(btn.a);
+			if (!x && !btn.k) continue;
+			let t = "_", id = "", rank = "";
+			if (x && x.macro) { t = "m"; macros.add(btn.a.id); }
+			else if (x && x.item) t = "i";
+			else if (x) { t = "s"; id = btn.a.id; rank = x.rank || ""; }
+			lines.push(`slot ${b + 1} ${i + 1} ${gEnc(btn.k)} ${t} ${gEnc(id)} ${gEnc(x ? x.name : "")} ${gEnc(rank)}`);
+		}
+	});
+	for (const a of ACTIONS) if (ACT_COMMANDS[a[0]]) lines.push(`act ${ACT_COMMANDS[a[0]]} ${gEnc(L.acts[a[0]])}`);
+	for (const m of state.macros) if (macros.has(m.id)) lines.push(`macro ${gEnc(m.name)} ${gEnc(m.icon)} ${gEnc(m.body)}`);
+	return lines.join("\n");
+}
+// Replaces the layout of the class named in the text. Returns a summary, throws on text that is not a layout.
+function gameImport(text) {
+	const rows = String(text).split(/\r?\n/).map(l => l.trim().split(/\s+/)).filter(f => f[0]);
+	if (!rows.length || rows[0][0] !== GAME_HEADER) throw new Error(`Not a layout text: it must start with ${GAME_HEADER}.`);
+	const cls = (rows[0][1] || "").toLowerCase();
+	if (!CLASSES.includes(cls)) throw new Error(`Unknown class “${rows[0][1] || ""}”.`);
+	state.cls = cls;
+	const L = layout(), macroDefs = new Map();
+	for (const bar of L.bars) for (const btn of bar.btn) { btn.a = null; btn.k = ""; }
+	for (const f of rows) if (f[0] === "macro") macroDefs.set(gDec(f[1]), { icon: cleanIcon(gDec(f[2])), body: gDec(f[3]) });
+	const shaped = new Set();
+	let placed = 0, added = 0;
+	for (const f of rows.slice(1)) {
+		if (f[0] === "bar") {
+			const bar = L.bars[f[1] - 1]; if (!bar) continue;
+			bar.slots = clamp(f[2] | 0, 1, MAX_SLOTS); bar.rows = clamp(f[3] | 0, 1, bar.slots); shaped.add(bar);
+		} else if (f[0] === "slot") {
+			const bar = L.bars[f[1] - 1], btn = bar && bar.btn[f[2] - 1]; if (!btn) continue;
+			if (!shaped.has(bar) && +f[2] > bar.slots) bar.slots = +f[2];   // the game does not say how long a bar is
+			btn.k = gDec(f[3]).slice(0, 40);
+			const name = gDec(f[6]), id = parseInt(gDec(f[5]), 10);
+			if (f[4] === "s" && id > 0) {
+				if (!findSpell(id)) { putCustom({ id, name: (name || `Spell ${id}`).slice(0, 80), rank: parseInt(gDec(f[7]), 10) || null, icon: "" }); added++; }
+				btn.a = { t: "s", id }; placed++;
+			} else if (f[4] === "m" && name) {
+				let m = state.macros.find(x => x.name === name);
+				if (!m) { const d = macroDefs.get(name) || {}; m = { id: state.nextMacro++, name: name.slice(0, 16), icon: d.icon || DEFAULT_ICON, body: (d.body || "").slice(0, 2000) }; state.macros.push(m); }
+				btn.a = { t: "m", id: m.id }; placed++;
+			} else if (f[4] === "i" && name) {
+				let m = state.items.find(x => x.name === name);
+				if (!m) { m = { id: state.nextItem++, name: name.slice(0, 40), icon: DEFAULT_ICON }; state.items.push(m); }
+				btn.a = { t: "i", id: m.id }; placed++;
+			}
+		} else if (f[0] === "act") {
+			const a = ACTIONS.find(x => ACT_COMMANDS[x[0]] === f[1]);
+			if (a) L.acts[a[0]] = gDec(f[2]).slice(0, 40);
+		}
+	}
+	return `${cls[0].toUpperCase() + cls.slice(1)} layout imported: ${placed} slots filled` + (added ? `, ${added} spells added by ID` : "");
+}
+$("btnGame").addEventListener("click", e => {
+	e.currentTarget.blur();
+	$("gameTitle").textContent = `Game: ${state.cls} layout`;
+	$("gErr").textContent = ""; $("gText").value = gameText();
+	$("dlgGame").showModal(); $("gText").select();
+});
+$("gCopy").addEventListener("click", async () => {
+	$("gText").select();
+	try { await navigator.clipboard.writeText($("gText").value); toast("Copied"); }
+	catch (err) { $("gErr").textContent = "The browser did not allow copying: press Ctrl+C, the text is selected."; }
+});
+$("gImport").addEventListener("click", () => {
+	try {
+		const msg = gameImport($("gText").value);
+		$("cls").value = state.cls; $("dlgGame").close(); save(); renderList(); renderBars(); toast(msg);
+	} catch (err) { $("gErr").textContent = err.message; }
+});
+$("gClose").addEventListener("click", () => $("dlgGame").close());
 $("btnClear").addEventListener("click", e => {
 	e.currentTarget.blur();
 	if (!confirm(`Remove all key bindings of the ${state.cls}? Abilities stay on the bars.`)) return;
