@@ -38,6 +38,10 @@ header button { font-size: 13px; padding: 3px 7px; white-space: nowrap; }
 .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
 .seg button:last-child { border-radius: 0 4px 4px 0; }
 .spacer { flex: 1; }
+#donate { font-size: 13px; font-weight: 700; padding: 3px 12px; border-radius: 999px; white-space: nowrap; text-decoration: none;
+	background: #ffc439; color: #003087; border: 1px solid #ffc439; }
+#donate:hover { background: #f2ba36; }
+#donate:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #hint { color: var(--dim); font-size: 12px; flex-basis: 100%; }
 
 main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
@@ -160,6 +164,7 @@ dialog .note.err { color: var(--bad); }
 	<button id="btnClear" title="Remove every key binding of the current class: bar slots and common actions. Abilities stay on the bars.">Clear bindings</button>
 	<button id="btnClearSpells" title="Empty every slot of the current class: spells, macros and items leave the bars. Key bindings stay.">Clear spells</button>
 	<button id="btnReset" title="Back to the starting point for the current class: empty bars, default sizes, default keys">Reset class</button>
+	<a id="donate" href="https://www.paypal.com/paypalme/frog9001" target="_blank" rel="noopener noreferrer" title="Support this tool with a donation through PayPal (opens paypal.me/frog9001 in a new tab)">Donate</a>
 	<input type="file" id="fileImport" accept="application/json,.json" hidden>
 	<div id="hint"></div>
 </header>
