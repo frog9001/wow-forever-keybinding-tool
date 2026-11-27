@@ -31,10 +31,10 @@ Built: `tools/wow-forever-keybindings.html`, all features below, priest data onl
 
 ## Layout
 
-- **Left panel (spellbook).** Class selector (priest first), text filter, and the list of abilities: icon, name, rank. A second section in the same panel lists the macros. Every row is draggable.
+- **Left panel (spellbook).** Class selector (priest first), text filter, and the list of abilities: icon, name, rank. A second section in the same panel lists the macros, a third the items. Every row is draggable.
 - **Right panel.** From top to bottom: the movement keys, the 8 action bars, the targeting keys, the interface keys. Each bar has its name and slot / row settings on the left and its grid of slots on the right. The slot size is chosen automatically (22 to 56 px) so that everything fits the panel without scrolling.
 - **Common actions.** Movement, targeting and interface actions are game keybindings that do not sit on a bar. Each is a chip showing its key and name, pre-set with the game's default key, and is bound, unbound and tried exactly like a slot. A key is unique across slots and common actions: binding it somewhere moves it.
-- **Top bar.** Mode switch (try / bind keys), export, import, reset.
+- **Top bar.** Mode switch (try / bind keys), save, save as, load, reset.
 
 ## Data model
 
@@ -44,11 +44,12 @@ state = {
   spells: { priest: [{ id, name, rank, icon }], ... },   // built-in, per class
   customSpells: { priest: [...] },                       // added by spell ID
   macros: [{ id, name, icon, body }],
+  items: [{ id, name, icon }],
   bars: [{ slots: 12, rows: 1, buttons: [{ action, binding }] }]   // x8
 }
 ```
 
-- `action` is `{ type: "spell" | "macro", id }` or empty.
+- `action` is `{ type: "spell" | "macro" | "item", id }` or empty.
 - Built-in spells live in one per-class constant, so adding a class is a data-only change.
 - Bars and bindings are stored per class, so switching class switches the whole layout.
 
@@ -56,14 +57,14 @@ state = {
 
 1. **Spell list.** Rendered from built-in plus custom spells of the selected class, sorted by name then rank, filtered by the search box.
 2. **Add by spell ID.** A form takes one ID, or a pasted list of IDs, and resolves each against the Wowhead tooltip endpoint (name and icon; rank when present). Requests run one at a time. If the lookup fails (offline, unknown ID), the form falls back to manual entry of name, rank and icon. Rank stays editable afterwards. Custom spells can be removed.
-3. **Fake macros.** Create, edit and delete a macro with a name, an icon (picked from the icons already known to the page, or the placeholder) and a free-text body. Macros do nothing; they exist to occupy slots.
+3. **Fake macros.** Create, edit and delete a macro with a name, an icon (picked from the icons already known to the page, or the placeholder) and a free-text body. Macros do nothing; they exist to occupy slots. **Fake items** work the same way without a body: a name and an icon standing in for a potion, trinket or bandage.
 4. **Bar configuration.** Per bar: slot count (1 to 12) and row count (1 to the slot count). Columns are derived as `ceil(slots / rows)` and laid out with CSS grid. Reducing the slot count keeps the hidden buttons' content, so growing the bar again restores them.
 5. **Drag and drop.** HTML5 drag and drop from the list to a slot. Dropping on a filled slot replaces it; dragging slot to slot swaps; dragging a slot out of the bars, or right-clicking it, clears it.
 6. **Keybinding per slot.** In bind mode (the game's quick keybind gesture), hovering a slot and pressing a key, a mouse button (middle, 4, 5) or rolling the wheel, with any Ctrl / Shift / Alt, binds it. Escape on a hovered slot unbinds it. The binding is shown in the slot corner in short form (for example `s-2`, `c-F`, `M4`, `MWU`).
    - Bindings are stored by physical key with the game's names (`ALT-CTRL-SHIFT-KEY`). The label shown follows the keyboard layout: taken from the browser where available, otherwise learned the first time the key is pressed.
    - A binding already used elsewhere is moved to the new slot (as the game does), with a short notice naming the slot that lost it.
 7. **Try mode.** Pressing a bound key flashes its slot and appends the action name to a small log, so a layout can be tested by hand. Unbound keys are shown as such in the log.
-8. **Persistence.** `localStorage` autosave, plus JSON export and import to move a layout between browsers. Reads and writes are wrapped so the page still works when storage is unavailable.
+8. **Persistence.** `localStorage` autosave, plus JSON save, save as and load to move a layout between browsers. Reads and writes are wrapped so the page still works when storage is unavailable.
 
 ## Known limits
 
@@ -84,7 +85,7 @@ state = {
 5. Macros.
 6. Add by spell ID with manual fallback.
 7. Real priest data, resolved through Wowhead and embedded (see "Priest data"); then the other classes.
-8. Export / import, polish.
+8. Save / load, polish.
 
 ## Verification
 
@@ -97,4 +98,4 @@ Opened in a browser from disk, checked by hand and with a scripted run (headless
 - drop, replace, swap and clear behave as described;
 - bindings with modifiers, mouse buttons and wheel are captured and displayed; rebinding a used key moves it;
 - in try mode a bound key flashes the right slot;
-- export, reset, import returns the same layout.
+- save, reset, load returns the same layout.

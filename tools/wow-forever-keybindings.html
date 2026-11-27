@@ -111,6 +111,7 @@ dialog::backdrop { background: #000a; }
 dialog h2 { margin: 0 0 12px; font-size: 15px; color: var(--gold); }
 dialog form { display: grid; gap: 10px; }
 dialog label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; }
+dialog label[hidden] { display: none; }
 dialog textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, monospace; }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
 dialog .note { color: var(--dim); font-size: 12px; margin: 0; }
@@ -145,10 +146,11 @@ dialog .note.err { color: var(--bad); }
 	</div>
 	<button id="btnFull" title="Goes fullscreen and asks the browser to pass its own shortcuts (Ctrl+T, Ctrl+W, Ctrl+N…) to this page, so they can be pressed for real. Hold Esc to leave.">Fullscreen: capture Ctrl+T/W/N</button>
 	<span class="spacer"></span>
-	<button id="btnExport">Export</button>
-	<button id="btnImport">Import</button>
+	<button id="btnSave" title="Write the layout to the file last saved or loaded. Asks for a file the first time.">Save</button>
+	<button id="btnSaveAs" title="Choose a file name and location, then write the layout there">Save as</button>
+	<button id="btnLoad" title="Replace the current layout with one read from a file">Load</button>
 	<button id="btnClear" title="Remove every key binding of the current class: bar slots and common actions. Abilities stay on the bars.">Clear bindings</button>
-	<button id="btnClearSpells" title="Empty every slot of the current class: spells and macros leave the bars. Key bindings stay.">Clear spells</button>
+	<button id="btnClearSpells" title="Empty every slot of the current class: spells, macros and items leave the bars. Key bindings stay.">Clear spells</button>
 	<button id="btnReset" title="Back to the starting point for the current class: empty bars, default sizes, default keys">Reset class</button>
 	<input type="file" id="fileImport" accept="application/json,.json" hidden>
 	<div id="hint"></div>
@@ -167,6 +169,7 @@ dialog .note.err { color: var(--bad); }
 			</div>
 			<div class="row">
 				<button id="btnMacro">New macro</button>
+				<button id="btnItem" title="A stand-in for a usable item (potion, trinket, bandage…): just a name and an icon, to place on the bars and bind">New item</button>
 				<span id="addStatus" class="empty" style="padding:0"></span>
 			</div>
 		</div>
@@ -185,7 +188,7 @@ dialog .note.err { color: var(--bad); }
 			<div id="iconPick"></div>
 			<input id="mIcon" placeholder="icon name, e.g. inv_misc_questionmark">
 		</label>
-		<label>Body (not executed) <textarea id="mBody" placeholder="/cast [@mouseover,help] Renew"></textarea></label>
+		<label id="mBodyRow">Body (not executed) <textarea id="mBody" placeholder="/cast [@mouseover,help] Renew"></textarea></label>
 		<div class="actions">
 			<button type="button" id="mDelete" style="margin-right:auto">Delete</button>
 			<button type="button" id="mCancel">Cancel</button>
@@ -508,7 +511,7 @@ function newLayout() {
 	})), acts: Object.fromEntries(ACTIONS.map(a => [a[0], a[3]])) };
 }
 function newState() {
-	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], layouts: {}, nextMacro: 1, labels: {} };
+	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], items: [], layouts: {}, nextMacro: 1, nextItem: 1, labels: {} };
 }
 function sanitize(s) {
 	const d = newState();
@@ -529,7 +532,7 @@ function sanitize(s) {
 				bar.btn.forEach((btn, i) => {
 					const sb = src.btn && src.btn[i]; if (!sb) { btn.k = ""; return; }
 					btn.k = typeof sb.k === "string" ? sb.k.slice(0, 40) : "";
-					btn.a = sb.a && (sb.a.t === "s" || sb.a.t === "m") && Number.isInteger(sb.a.id) ? { t: sb.a.t, id: sb.a.id } : null;
+					btn.a = sb.a && (sb.a.t === "s" || sb.a.t === "m" || sb.a.t === "i") && Number.isInteger(sb.a.id) ? { t: sb.a.t, id: sb.a.id } : null;
 				});
 			});
 			// layouts saved before the common actions existed get the defaults that do not clash with their bars
@@ -543,6 +546,9 @@ function sanitize(s) {
 	if (Array.isArray(s.macros)) d.macros = s.macros.filter(m => m && Number.isInteger(m.id) && typeof m.name === "string")
 		.map(m => ({ id: m.id, name: m.name.slice(0, 16), icon: cleanIcon(m.icon) || DEFAULT_ICON, body: String(m.body || "").slice(0, 2000) }));
 	d.nextMacro = Math.max(1, ...d.macros.map(m => m.id + 1));
+	if (Array.isArray(s.items)) d.items = s.items.filter(m => m && Number.isInteger(m.id) && typeof m.name === "string")
+		.map(m => ({ id: m.id, name: m.name.slice(0, 40), icon: cleanIcon(m.icon) || DEFAULT_ICON }));
+	d.nextItem = Math.max(1, ...d.items.map(m => m.id + 1));
 	if (s.labels && typeof s.labels === "object") for (const k of Object.keys(s.labels).slice(0, 200))
 		if (typeof s.labels[k] === "string" && s.labels[k].length === 1 && k.length <= 20) d.labels[k] = s.labels[k];
 	return d;
@@ -579,12 +585,14 @@ function findSpell(id) {
 function resolve(a) {
 	if (!a) return null;
 	if (a.t === "m") { const m = state.macros.find(x => x.id === a.id); return m ? { name: m.name, icon: m.icon, macro: true } : null; }
+	if (a.t === "i") { const m = state.items.find(x => x.id === a.id); return m ? { name: m.name, icon: m.icon, item: true } : null; }
 	return findSpell(a.id);
 }
-function label(x) { return x ? x.name + (x.rank ? ` (Rank ${x.rank})` : "") + (x.macro ? " (macro)" : "") : ""; }
+function label(x) { return x ? x.name + (x.rank ? ` (Rank ${x.rank})` : "") + (x.macro ? " (macro)" : "") + (x.item ? " (item)" : "") : ""; }
 function knownIcons() {
 	const set = new Set([DEFAULT_ICON]);
 	for (const c of CLASSES) for (const s of classSpells(c)) if (s.icon) set.add(s.icon);
+	for (const m of state.items) set.add(m.icon);
 	return [...set];
 }
 
@@ -641,6 +649,16 @@ function renderList() {
 			iconEl(m.icon, m.name),
 			h("span", { class: "nm" }, h("b", null, m.name), h("small", null, "Macro")),
 			h("button", { class: "mini", title: "Edit macro", onclick: () => openMacro(m) }, "edit")));
+	}
+	const items = state.items.filter(m => !q || m.name.toLowerCase().includes(q));
+	list.append(h("div", { class: "group" }, "Items", h("span", null, String(items.length))));
+	if (!items.length) list.append(h("div", { class: "empty" }, q ? "No item matches." : "No items yet. Use “New item”."));
+	for (const m of items) {
+		list.append(h("div", { class: "item", draggable: "true", title: m.name + " (item)",
+			ondragstart: e => startDrag(e, { t: "i", id: m.id }, null), ondragend: endDrag },
+			iconEl(m.icon, m.name),
+			h("span", { class: "nm" }, h("b", null, m.name), h("small", null, "Item")),
+			h("button", { class: "mini", title: "Edit item", onclick: () => openMacro(m, "i") }, "edit")));
 	}
 	for (const g of Object.keys(GROUPS)) {
 		const rows = spells.filter(s => s.group === g);
@@ -722,12 +740,16 @@ function clearActions(pred) {
 	for (const c in state.layouts) for (const bar of state.layouts[c].bars) for (const btn of bar.btn) if (btn.a && pred(btn.a)) btn.a = null;
 }
 
-// Macros ----------------------------------------------------------------
+// Macros and items: one dialog, an item is a macro without a body ----------
 let editingMacro = null;
-function openMacro(m) {
-	editingMacro = m || null;
-	$("macroTitle").textContent = m ? "Edit macro" : "New macro";
-	$("mName").value = m ? m.name : ""; $("mBody").value = m ? m.body : "";
+let editingKind = "m";     // "m" macro | "i" item
+function openMacro(m, kind = "m") {
+	editingMacro = m || null; editingKind = kind;
+	const what = kind === "i" ? "item" : "macro";
+	$("macroTitle").textContent = (m ? "Edit " : "New ") + what;
+	$("mName").maxLength = kind === "i" ? 40 : 16;
+	$("mBodyRow").hidden = kind === "i";
+	$("mName").value = m ? m.name : ""; $("mBody").value = m && kind === "m" ? m.body : "";
 	$("mIcon").value = m ? m.icon : DEFAULT_ICON;
 	$("mDelete").hidden = !m;
 	const pick = $("iconPick"); pick.textContent = "";
@@ -742,15 +764,21 @@ function openMacro(m) {
 function markIcon() { for (const el of $("iconPick").children) el.classList.toggle("sel", el.dataset.icon === cleanIcon($("mIcon").value)); }
 $("mIcon").addEventListener("input", markIcon);
 $("macroForm").addEventListener("submit", () => {
-	const data = { name: $("mName").value.trim().slice(0, 16) || "Macro", icon: cleanIcon($("mIcon").value) || DEFAULT_ICON, body: $("mBody").value.slice(0, 2000) };
-	if (editingMacro) Object.assign(editingMacro, data); else state.macros.push({ id: state.nextMacro++, ...data });
+	const icon = cleanIcon($("mIcon").value) || DEFAULT_ICON;
+	const data = editingKind === "i"
+		? { name: $("mName").value.trim().slice(0, 40) || "Item", icon }
+		: { name: $("mName").value.trim().slice(0, 16) || "Macro", icon, body: $("mBody").value.slice(0, 2000) };
+	if (editingMacro) Object.assign(editingMacro, data);
+	else if (editingKind === "i") state.items.push({ id: state.nextItem++, ...data });
+	else state.macros.push({ id: state.nextMacro++, ...data });
 	save(); renderList(); renderBars();
 });
 $("mCancel").addEventListener("click", () => $("dlgMacro").close());
 $("mDelete").addEventListener("click", () => {
 	const id = editingMacro.id;
-	state.macros = state.macros.filter(m => m.id !== id);
-	clearActions(a => a.t === "m" && a.id === id);
+	if (editingKind === "i") state.items = state.items.filter(m => m.id !== id);
+	else state.macros = state.macros.filter(m => m.id !== id);
+	clearActions(a => a.t === editingKind && a.id === id);
 	$("dlgMacro").close(); save(); renderList(); renderBars();
 });
 
@@ -822,7 +850,7 @@ function slotEl(b, i) {
 	});
 	if (x) {
 		el.append(iconEl(x.icon, x.name));
-		if (x.macro) el.append(h("span", { class: "mac" }, x.name));
+		if (x.macro || x.item) el.append(h("span", { class: "mac" }, x.name));
 		if (x.rank) el.append(h("span", { class: "rank" }, "R" + x.rank));
 	}
 	if (btn.k) el.append(h("span", { class: "key" }, shortKey(btn.k)));
@@ -1077,24 +1105,74 @@ $("allRanks").addEventListener("change", e => { state.allRanks = e.target.checke
 $("btnAdd").addEventListener("click", addIds);
 $("addIds").addEventListener("keydown", e => { if (e.key === "Enter") addIds(); });
 $("btnMacro").addEventListener("click", () => openMacro(null));
+$("btnItem").addEventListener("click", () => openMacro(null, "i"));
 
-$("btnExport").addEventListener("click", () => {
+// File the layout was last saved to or loaded from, this session. `handle` exists only where the
+// browser has the File System Access API; elsewhere a save is a download under `name`.
+const DEFAULT_FILE = "wow-forever-keybindings.json";
+const FILE_TYPES = [{ description: "Keybinding layout", accept: { "application/json": [".json"] } }];
+let file = null;
+function setFile(f) {
+	file = f;
+	$("btnSave").title = `Overwrite ${f.name}`;
+}
+function download(name) {
 	const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: "application/json" }));
-	const a = h("a", { href: url, download: "wow-forever-keybindings.json" });
+	const a = h("a", { href: url, download: name });
 	document.body.append(a); a.click(); a.remove();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-$("btnImport").addEventListener("click", () => $("fileImport").click());
-$("fileImport").addEventListener("change", async e => {
-	const f = e.target.files[0]; e.target.value = "";
-	if (!f) return;
+}
+async function writeFile(handle) {
+	const w = await handle.createWritable();
+	await w.write(JSON.stringify(state, null, 1));
+	await w.close();
+}
+async function saveAs() {
 	try {
-		const parsed = JSON.parse(await f.text());
+		if (window.showSaveFilePicker) {
+			const handle = await showSaveFilePicker({ suggestedName: file ? file.name : DEFAULT_FILE, types: FILE_TYPES });
+			await writeFile(handle);
+			setFile({ name: handle.name, handle });
+		} else {
+			// No file picker here: ask for the name, the browser's download settings decide the folder.
+			let name = prompt("File name", file ? file.name : DEFAULT_FILE);
+			if (name === null || !(name = name.trim())) return;
+			if (!/\.json$/i.test(name)) name += ".json";
+			download(name);
+			setFile({ name });
+		}
+		toast(`Saved ${file.name}`);
+	} catch (err) { if (err.name !== "AbortError") toast("Save failed: " + err.message); }
+}
+async function saveFile() {
+	if (!file) return saveAs();
+	try {
+		if (file.handle) await writeFile(file.handle); else download(file.name);
+		toast(`Saved ${file.name}`);
+	} catch (err) { if (err.name !== "AbortError") toast("Save failed: " + err.message); }
+}
+function loadText(text, f) {
+	try {
+		const parsed = JSON.parse(text);
 		if (!parsed || typeof parsed !== "object" || !parsed.layouts) throw new Error("not a layout file");
 		state = sanitize(parsed);
 		$("cls").value = state.cls; $("allRanks").checked = state.allRanks;
-		save(); renderList(); renderBars(); toast("Layout imported");
-	} catch (err) { toast("Import failed: not a valid layout file"); }
+		save(); renderList(); renderBars(); setFile(f); toast(`Loaded ${f.name}`);
+	} catch (err) { toast("Load failed: not a valid layout file"); }
+}
+$("btnSave").addEventListener("click", e => { e.currentTarget.blur(); saveFile(); });
+$("btnSaveAs").addEventListener("click", e => { e.currentTarget.blur(); saveAs(); });
+$("btnLoad").addEventListener("click", async e => {
+	e.currentTarget.blur();
+	if (!window.showOpenFilePicker) { $("fileImport").click(); return; }
+	try {
+		const [handle] = await showOpenFilePicker({ types: FILE_TYPES });
+		loadText(await (await handle.getFile()).text(), { name: handle.name, handle });
+	} catch (err) { if (err.name !== "AbortError") toast("Load failed: " + err.message); }
+});
+$("fileImport").addEventListener("change", async e => {
+	const f = e.target.files[0]; e.target.value = "";
+	if (f) loadText(await f.text(), { name: f.name });
 });
 $("btnClear").addEventListener("click", e => {
 	e.currentTarget.blur();
@@ -1106,12 +1184,12 @@ $("btnClear").addEventListener("click", e => {
 });
 $("btnClearSpells").addEventListener("click", e => {
 	e.currentTarget.blur();
-	if (!confirm(`Remove all spells and macros from the bars of the ${state.cls}? Key bindings stay.`)) return;
+	if (!confirm(`Remove all spells, macros and items from the bars of the ${state.cls}? Key bindings stay.`)) return;
 	for (const bar of layout().bars) for (const btn of bar.btn) btn.a = null;
 	save(); renderBars(); toast("All bars emptied");
 });
 $("btnReset").addEventListener("click", () => {
-	if (!confirm(`Reset all bars and bindings of the ${state.cls}? Macros and added spells are kept.`)) return;
+	if (!confirm(`Reset all bars and bindings of the ${state.cls}? Macros, items and added spells are kept.`)) return;
 	state.layouts[state.cls] = newLayout(); save(); renderBars();
 });
 
