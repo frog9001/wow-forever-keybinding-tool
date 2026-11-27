@@ -50,6 +50,11 @@ main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
 .group { position: sticky; top: 0; z-index: 1; background: var(--panel2); color: var(--gold);
 	font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 12px;
 	border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.group { cursor: pointer; user-select: none; }
+.group b { font-weight: inherit; }
+.group .tw { display: inline-block; width: 14px; font-style: normal; }
+.group.shut { color: var(--dim); }
+.group:focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
 .item { display: flex; align-items: center; gap: 10px; padding: 4px 12px; cursor: grab; border-bottom: 1px solid #241f19; }
 .item:hover { background: var(--panel2); }
 .item .nm { flex: 1; min-width: 0; }
@@ -1978,6 +1983,26 @@ function toast(msg) {
 // ---------------------------------------------------------------------
 // Left panel
 // ---------------------------------------------------------------------
+// Collapsed sections of the list, by group key ("macros", "items" or a GROUPS key). A convenience of
+// this browser, kept apart from the layout. A filter shows every section, so no match stays hidden.
+const COLLAPSE_KEY = STORE_KEY + "-collapsed";
+let collapsed = new Set();
+try { collapsed = new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || []); } catch (e) { /* storage unavailable */ }
+function toggleGroup(key) {
+	if (!collapsed.delete(key)) collapsed.add(key);
+	try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed])); } catch (e) { /* ignore */ }
+	renderList();
+}
+// Appends the header of a section. Returns true when its rows are to be shown.
+function groupHead(list, key, title, count, filtering) {
+	const open = filtering || !collapsed.has(key);
+	list.append(h("div", { class: "group" + (open ? "" : " shut"), role: "button", tabindex: "0", "aria-expanded": String(open),
+		title: filtering ? "" : open ? "Collapse" : "Expand",
+		onclick: () => { if (!filtering) toggleGroup(key); },
+		onkeydown: e => { if (!filtering && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); toggleGroup(key); } } },
+		h("b", null, h("i", { class: "tw", "aria-hidden": "true" }, open ? "▾" : "▸"), title), h("span", null, String(count))));
+	return open;
+}
 function renderList() {
 	const q = $("q").value.trim().toLowerCase();
 	const list = $("list"); list.textContent = "";
@@ -1990,9 +2015,9 @@ function renderList() {
 	if (q) spells = spells.filter(s => s.name.toLowerCase().includes(q) || String(s.id) === q);
 	const macros = state.macros.filter(m => !q || m.name.toLowerCase().includes(q));
 
-	list.append(h("div", { class: "group" }, "Macros", h("span", null, String(macros.length))));
-	if (!macros.length) list.append(h("div", { class: "empty" }, q ? "No macro matches." : "No macros yet. Use “New macro”."));
-	for (const m of macros) {
+	const showMacros = groupHead(list, "macros", "Macros", macros.length, !!q);
+	if (showMacros && !macros.length) list.append(h("div", { class: "empty" }, q ? "No macro matches." : "No macros yet. Use “New macro”."));
+	for (const m of showMacros ? macros : []) {
 		list.append(h("div", { class: "item", draggable: "true", title: m.body || "Empty macro",
 			ondragstart: e => startDrag(e, { t: "m", id: m.id }, null), ondragend: endDrag },
 			iconEl(m.icon, m.name),
@@ -2000,9 +2025,9 @@ function renderList() {
 			h("button", { class: "mini", title: "Edit macro", onclick: () => openMacro(m) }, "edit")));
 	}
 	const items = state.items.filter(m => !q || m.name.toLowerCase().includes(q));
-	list.append(h("div", { class: "group" }, "Items", h("span", null, String(items.length))));
-	if (!items.length) list.append(h("div", { class: "empty" }, q ? "No item matches." : "No items yet. Use “New item”."));
-	for (const m of items) {
+	const showItems = groupHead(list, "items", "Items", items.length, !!q);
+	if (showItems && !items.length) list.append(h("div", { class: "empty" }, q ? "No item matches." : "No items yet. Use “New item”."));
+	for (const m of showItems ? items : []) {
 		list.append(h("div", { class: "item", draggable: "true", title: m.name + " (item)",
 			ondragstart: e => startDrag(e, { t: "i", id: m.id }, null), ondragend: endDrag },
 			iconEl(m.icon, m.name),
@@ -2012,7 +2037,7 @@ function renderList() {
 	for (const g of Object.keys(GROUPS)) {
 		const rows = spells.filter(s => s.group === g);
 		if (!rows.length) continue;
-		list.append(h("div", { class: "group" }, GROUPS[g], h("span", null, String(rows.length))));
+		if (!groupHead(list, g, GROUPS[g], rows.length, !!q)) continue;
 		for (const s of rows) {
 			const sub = [s.rank ? `Rank ${s.rank}` : null, s.level ? `level ${s.level}` : null, `#${s.id}`].filter(Boolean).join(" · ");
 			list.append(h("div", { class: "item", draggable: "true", title: label(s),
