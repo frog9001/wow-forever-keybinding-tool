@@ -1,6 +1,6 @@
 # WoW Forever Keybindings Playground: Plan
 
-Target: `tools/wow-forever-keybindings.html`, a single self-contained page (HTML + CSS + JS in one file, no build step, opened directly from disk) for trying out action bar layouts and keybindings for WoW Forever. All classes are supported by the data model; the priest is populated first.
+Target: `tools/wow-forever-keybindings.html`, a single self-contained page (HTML + CSS + JS in one file, no build step, opened directly from disk) for trying out action bar layouts and keybindings for WoW Forever. All classes are supported by the data model; all nine classes are populated.
 
 ## Spell data source: Wowhead (decided)
 
@@ -20,14 +20,35 @@ The priest list embedded in the page has 236 entries (56 spells with all their r
 - Dropped: Binding Heal (32546) and Elune's Grace ranks 2 to 5 do not exist in the Forever database; the Penance sub-effects (402289, 1316993, 1316994) are not action bar spells.
 - Passive talents (for example Divine Aegis) are not listed: they cannot be placed on a bar.
 
+## Other classes (done 2026-11-27)
+
+Source: Method's per-class pages, `https://www.method.gg/wow-forever/all-class-spells/<class>`, which give ID, name, icon, level learned, rank and a talent flag for every entry. All 1,315 IDs were resolved on the Wowhead tooltip endpoint: every name and class requirement matched (the warlock and paladin mounts carry no class requirement).
+
+| Class | Entries | Spells |
+| --- | --- | --- |
+| Druid | 208 | 57 |
+| Hunter | 144 | 59 |
+| Mage | 195 | 59 |
+| Paladin | 163 | 51 |
+| Rogue | 124 | 55 |
+| Shaman | 179 | 55 |
+| Warlock | 174 | 56 |
+| Warrior | 117 | 42 |
+
+- Level and rank come from the Method page; a spell with a single entry has no rank. Icons come from Wowhead.
+- The talent tree of each spell was assigned by hand from the classic spellbook; spells that do not exist in classic are grouped under "New in Forever". Neither source states the tree.
+- Dropped as passive: Omen of Clarity, Poised and Feline Grace (druid), Poised, Detect Traps and Safe Fall (rogue), Tactical Mastery (warrior), Reincarnation (shaman), Vindication (paladin, ID 67, empty tooltip).
+- Rogue poisons: the 20 poison spells (Instant, Deadly, Crippling, Mind-numbing, Wound) are listed with Poisons in a group of their own. Each strength is a separate spell with the numeral in its name, so they carry no rank and all show even with "Show all spell ranks" off. Blinding Powder is dropped as a reagent recipe.
+- Dropped as duplicate: the second Summon Warhorse (1279399), identical to 13819.
+
 ## Open questions
 
-1. **Other classes.** No data yet; each needs its own verified ID list (the Method page has one per class).
+1. **Talent tree of each spell.** Assigned by hand for the eight classes below; a spell may sit in the wrong group.
 2. **Default bar shapes.** Assumed 12 slots in 1 row for every bar, with the game's default keys (1 to 0, -, =) on Action Bar 1.
 
 ## Status
 
-Built: `tools/wow-forever-keybindings.html`, all features below, priest data only.
+Built: `tools/wow-forever-keybindings.html`, all features below, with spell data for all nine classes.
 
 ## Layout
 
