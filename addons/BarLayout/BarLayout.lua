@@ -6,7 +6,7 @@
 --   WFKB1 <class>
 --   bar <bar> <slots> <rows>                      (written by the tool only)
 --   slot <bar> <slot> <key> <s|m|i|_> <id> <name> <rank>
---   act <COMMAND> <key>
+--   act <COMMAND> <key> <category> <name>         (category and name: written by the addon only)
 --   macro <name> <icon> <body>
 -- A bar that has a "bar" line is complete: its slots that have no "slot"
 -- line are emptied and unbound. Without a "bar" line only listed slots change.
@@ -26,18 +26,6 @@ local BARS = {
 	{ "MULTIACTIONBAR6BUTTON", 156 },
 	{ "MULTIACTIONBAR7BUTTON", 168 },
 }
--- The tool's common actions. Keep in step with ACT_COMMANDS in the tool.
-local COMMANDS = {
-	"MOVEFORWARD", "MOVEBACKWARD", "TURNLEFT", "TURNRIGHT", "STRAFELEFT", "STRAFERIGHT", "JUMP", "TOGGLEAUTORUN",
-	"SITORSTAND", "TOGGLERUN",
-	"TARGETNEARESTENEMY", "TARGETPREVIOUSENEMY", "TARGETNEARESTFRIEND", "TARGETSELF", "TARGETPARTYMEMBER1",
-	"TARGETPARTYMEMBER2", "TARGETPARTYMEMBER3", "TARGETPARTYMEMBER4", "TARGETPET", "TARGETLASTTARGET", "ASSISTTARGET",
-	"ATTACKTARGET", "TARGETLASTHOSTILE",
-	"OPENALLBAGS", "TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLETALENTS", "TOGGLEQUESTLOG", "TOGGLEWORLDMAP",
-	"TOGGLESOCIAL", "REPLY",
-}
-local KNOWN_COMMAND = {}
-for _, command in ipairs(COMMANDS) do KNOWN_COMMAND[command] = true end
 local DEFAULT_ICON = "INV_Misc_QuestionMark"
 
 local function Print(msg)
@@ -88,6 +76,35 @@ local function playerClass()
 end
 
 ------------------------------------------------------------------------
+-- The client's binding commands
+------------------------------------------------------------------------
+
+local function isBarCommand(command)
+	return command:match("^ACTIONBUTTON%d+$") or command:match("^MULTIACTIONBAR%dBUTTON%d+$")
+end
+-- Every binding command of this client except the bar slots, in the game's
+-- order: { command, category, name }. Empty when the client does not list them.
+local function gameCommands()
+	local list = {}
+	if not (GetNumBindings and GetBinding) then return list end
+	local header
+	for i = 1, GetNumBindings() do
+		local command, second = GetBinding(i)
+		if type(command) == "string" then
+			if command:match("^HEADER_") then
+				header = "BINDING_" .. command   -- older clients list the category as a row of its own
+			elseif not isBarCommand(command) then
+				local category = type(second) == "string" and second:match("^BINDING_HEADER_") and second or header
+				local name = GetBindingName and GetBindingName(command) or _G["BINDING_NAME_" .. command]
+				list[#list + 1] = { command = command, category = category and (_G[category] or category) or nil,
+					name = type(name) == "string" and name or command }
+			end
+		end
+	end
+	return list
+end
+
+------------------------------------------------------------------------
 -- Export
 ------------------------------------------------------------------------
 
@@ -121,8 +138,8 @@ local function Export(complete)
 			end
 		end
 	end
-	for _, command in ipairs(COMMANDS) do
-		lines[#lines + 1] = ("act %s %s"):format(command, enc((GetBindingKey(command))))
+	for _, c in ipairs(gameCommands()) do
+		lines[#lines + 1] = ("act %s %s %s %s"):format(c.command, enc((GetBindingKey(c.command))), enc(c.category), enc(c.name))
 	end
 	for _, name in ipairs(macroOrder) do
 		local _, _, body = GetMacroInfo(name)
@@ -156,7 +173,9 @@ local function Parse(text)
 						id = tonumber(dec(f[6]) or ""), name = dec(f[7]) }
 				end
 			elseif f[1] == "act" then
-				if KNOWN_COMMAND[f[2]] then data.acts[#data.acts + 1] = { command = f[2], key = dec(f[3]) } end
+				if f[2] and f[2]:match("^[%u%d_]+$") and not isBarCommand(f[2]) then
+					data.acts[#data.acts + 1] = { command = f[2], key = dec(f[3]) }
+				end
 			elseif f[1] == "macro" then
 				local name = dec(f[2])
 				if name then data.macros[name] = { icon = dec(f[3]), body = dec(f[4]) or "" } end
@@ -245,7 +264,13 @@ local function Apply(text, isUndo)
 	-- from one command to another is not lost.
 	local binds = {}
 	for _, s in ipairs(data.slots) do binds[#binds + 1] = { command = BARS[s.bar][1] .. s.i, key = s.key } end
-	for _, a in ipairs(data.acts) do binds[#binds + 1] = a end
+	-- The tool also lists commands of other client versions: those this client lacks are skipped.
+	local known, any, skipped = {}, false, {}
+	for _, c in ipairs(gameCommands()) do known[c.command] = true; any = true end
+	for _, a in ipairs(data.acts) do
+		if known[a.command] or not any then binds[#binds + 1] = a
+		elseif a.key then skipped[#skipped + 1] = a.command end
+	end
 	for _, bind in ipairs(binds) do
 		local keys = { GetBindingKey(bind.command) }
 		for _, key in ipairs(keys) do SetBinding(key) end
@@ -263,6 +288,10 @@ local function Apply(text, isUndo)
 	Print(("%s: %d placed, %d emptied, %d keys bound, %d problems."):format(isUndo and "previous layout restored" or "layout applied",
 		placed, cleared, bound, #failed))
 	for _, line in ipairs(failed) do Print("  " .. line) end
+	if #skipped > 0 then
+		local shown = table.concat(skipped, ", ", 1, math.min(#skipped, 12)) .. (#skipped > 12 and ", ..." or "")
+		Print(("%d keybindings skipped, this client has no such command: %s"):format(#skipped, shown))
+	end
 	if not isUndo then Print("use Undo (or /barlayout undo) to go back.") end
 	return true
 end

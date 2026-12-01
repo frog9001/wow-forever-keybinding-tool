@@ -73,7 +73,16 @@ main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
 	font-size: 12px; font-weight: 700; color: var(--gold); overflow: hidden; position: relative; }
 .ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
-#bars { overflow: auto; padding: 10px 12px; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 12px; }
+/* Right side: the action bars in one panel, every other keybinding in a second one below it.
+   The bars shrink to fit their panel; the keybindings scroll in theirs. */
+#work { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; min-height: 0; min-width: 0; }
+.panel { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: #0003; }
+.panel > h2 { margin: 0; padding: 4px 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+	color: var(--gold); background: var(--panel2); border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+#pBars { flex: 0 1 auto; max-height: 68%; }
+#pKeys { flex: 1 1 0; }
+#bars { overflow: auto; padding: 8px 10px; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 12px; }
+#keys { overflow: auto; padding: 8px 10px; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .bar { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; display: flex; align-items: center; gap: 12px; }
 .bar-head { width: 256px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .bar-head b { color: var(--gold); }
@@ -94,9 +103,13 @@ main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
 .slot.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 body.bind .slot { cursor: crosshair; }
 body.bind .slot.target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
-.acts { flex-basis: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.acts { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
 .acts .grp { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .acts .grp > b { color: var(--gold); width: 90px; flex: none; }
+.acts.extra .xhead { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; color: var(--gold); font-size: 12px; }
+.acts.extra .xhead b { font-weight: 600; }
+.acts.extra .xhead span { color: var(--dim); }
+.acts.extra .grp { margin-top: 5px; }
 .act { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px 1px 2px; border: 1px solid #55493a; border-radius: 5px; background: #0e0c0a; font-size: 12px; user-select: none; transition: transform .06s; }
 .act kbd { font: inherit; font-weight: 700; min-width: 30px; text-align: center; padding: 1px 4px; border-radius: 3px; background: var(--panel2); color: #fff; }
 .act kbd.none { color: var(--dim); font-weight: 400; }
@@ -136,7 +149,8 @@ dialog .note.err { color: var(--bad); }
 	main { grid-template-columns: 1fr; }
 	#book { border-right: 0; border-bottom: 1px solid var(--line); }
 	#list { max-height: 45vh; }
-	#bars { overflow: visible; }
+	#bars, #keys { overflow: visible; }
+	#pBars { max-height: none; }
 	.bar { max-width: 100%; flex-wrap: wrap; }
 	.bar-head { width: auto; }
 	.grid { overflow-x: auto; }
@@ -161,7 +175,7 @@ dialog .note.err { color: var(--bad); }
 	<button id="btnSaveAs" title="Choose a file name and location, then write the layout there">Save as</button>
 	<button id="btnLoad" title="Replace the current layout with one read from a file">Load</button>
 	<button id="btnGame" title="Send the layout of the current class to the game, or bring the game's layout here, as text for the BarLayout addon">Game</button>
-	<button id="btnClear" title="Remove every key binding of the current class: bar slots and common actions. Abilities stay on the bars.">Clear bindings</button>
+	<button id="btnClear" title="Remove every key binding of the current class: bar slots and game actions. Abilities stay on the bars.">Clear bindings</button>
 	<button id="btnClearSpells" title="Empty every slot of the current class: spells, macros and items leave the bars. Key bindings stay.">Clear spells</button>
 	<button id="btnReset" title="Back to the starting point for the current class: empty bars, default sizes, default keys">Reset class</button>
 	<a id="donate" href="https://www.paypal.com/paypalme/frog9001" target="_blank" rel="noopener noreferrer" title="Support this tool with a donation through PayPal (opens paypal.me/frog9001 in a new tab)">Donate</a>
@@ -188,7 +202,10 @@ dialog .note.err { color: var(--bad); }
 		</div>
 		<div id="list"></div>
 	</aside>
-	<section id="bars"></section>
+	<section id="work">
+		<div class="panel" id="pBars"><h2>Action bars</h2><div id="bars"></div></div>
+		<div class="panel" id="pKeys"><h2>Keybindings</h2><div id="keys"></div></div>
+	</section>
 </main>
 <div id="log" aria-live="polite"></div>
 <div id="toast" role="status"></div>
@@ -1825,20 +1842,83 @@ const BUILTIN = {
 		[1310222,"Spearing Strike",null,"inv_spear_01",25,"forever"],
 	],
 };
-// Common game actions that are bound to keys without sitting on a bar: [id, group, name, default key].
-// The defaults are the game's usual ones; ids are stored in saved layouts, so never renumber them.
+// Game keybindings that do not sit on a bar: [id, group, name, default key, binding command].
+// The defaults are the classic client's usual ones; ids are stored in saved layouts, so never renumber them.
+// The three ACTION_GROUPS are always on screen; the EXTRA_GROUPS open on demand, below the bars.
 const ACTION_GROUPS = { move: "Movement", target: "Targeting", ui: "Interface" };
+const EXTRA_GROUPS = { move2: "More movement", chat: "Chat", bar: "Action bars", target2: "More targeting", ui2: "More interface",
+	camera: "Camera", misc: "Miscellaneous" };
+const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i + 1, i));
 const ACTIONS = [
-	[1, "move", "Move Forward", "W"], [2, "move", "Move Backward", "S"], [3, "move", "Turn Left", "A"], [4, "move", "Turn Right", "D"],
-	[5, "move", "Strafe Left", "Q"], [6, "move", "Strafe Right", "E"], [7, "move", "Jump", "SPACE"], [8, "move", "Toggle Autorun", "NUMLOCK"],
-	[9, "move", "Sit / Stand", "X"], [10, "move", "Toggle Run / Walk", "NUMPADDIVIDE"],
-	[20, "target", "Target Nearest Enemy", "TAB"], [21, "target", "Target Previous Enemy", "SHIFT-TAB"], [22, "target", "Target Nearest Friend", "CTRL-TAB"],
-	[23, "target", "Target Self", "F1"], [24, "target", "Target Party 1", "F2"], [25, "target", "Target Party 2", "F3"],
-	[26, "target", "Target Party 3", "F4"], [27, "target", "Target Party 4", "F5"], [28, "target", "Target Pet", "SHIFT-F1"],
-	[29, "target", "Target Last Target", "G"], [30, "target", "Assist Target", "F"], [31, "target", "Attack Target", "T"],
-	[32, "target", "Target Last Hostile", ""], [33, "target", "Clear Target", ""],
-	[40, "ui", "Open All Bags", "B"], [41, "ui", "Character", "C"], [42, "ui", "Spellbook", "P"], [43, "ui", "Talents", "N"],
-	[44, "ui", "Quest Log", "L"], [45, "ui", "World Map", "M"], [46, "ui", "Social", "O"], [47, "ui", "Reply Whisper", "R"],
+	[1, "move", "Move Forward", "W", "MOVEFORWARD"], [2, "move", "Move Backward", "S", "MOVEBACKWARD"],
+	[3, "move", "Turn Left", "A", "TURNLEFT"], [4, "move", "Turn Right", "D", "TURNRIGHT"],
+	[5, "move", "Strafe Left", "Q", "STRAFELEFT"], [6, "move", "Strafe Right", "E", "STRAFERIGHT"],
+	[7, "move", "Jump", "SPACE", "JUMP"], [8, "move", "Toggle Autorun", "NUMLOCK", "TOGGLEAUTORUN"],
+	[9, "move", "Sit / Stand", "X", "SITORSTAND"], [10, "move", "Toggle Run / Walk", "NUMPADDIVIDE", "TOGGLERUN"],
+	[20, "target", "Target Nearest Enemy", "TAB", "TARGETNEARESTENEMY"], [21, "target", "Target Previous Enemy", "SHIFT-TAB", "TARGETPREVIOUSENEMY"],
+	[22, "target", "Target Nearest Friend", "CTRL-TAB", "TARGETNEARESTFRIEND"], [23, "target", "Target Self", "F1", "TARGETSELF"],
+	...seq(4, n => [23 + n, "target", `Target Party ${n}`, `F${n + 1}`, `TARGETPARTYMEMBER${n}`]),
+	[28, "target", "Target Pet", "SHIFT-F1", "TARGETPET"], [29, "target", "Target Last Target", "G", "TARGETLASTTARGET"],
+	[30, "target", "Assist Target", "F", "ASSISTTARGET"], [31, "target", "Attack Target", "T", "ATTACKTARGET"],
+	[32, "target", "Target Last Hostile", "", "TARGETLASTHOSTILE"],
+	[33, "target", "Clear Target", "", null],   // no binding command in the game: stays in the tool
+	[40, "ui", "Open All Bags", "B", "OPENALLBAGS"], [41, "ui", "Character", "C", "TOGGLECHARACTER0"],
+	[42, "ui", "Spellbook", "P", "TOGGLESPELLBOOK"], [43, "ui", "Talents", "N", "TOGGLETALENTS"],
+	[44, "ui", "Quest Log", "L", "TOGGLEQUESTLOG"], [45, "ui", "World Map", "M", "TOGGLEWORLDMAP"],
+	[46, "ui", "Social", "O", "TOGGLESOCIAL"], [47, "ui", "Reply Whisper", "R", "REPLY"],
+
+	[100, "move2", "Move and Steer", "", "MOVEANDSTEER"], [101, "move2", "Sheath / Unsheath", "Z", "TOGGLESHEATH"],
+	[102, "move2", "Start Autorun", "", "STARTAUTORUN"], [103, "move2", "Stop Autorun", "", "STOPAUTORUN"],
+	[104, "move2", "Pitch Up", "INSERT", "PITCHUP"], [105, "move2", "Pitch Down", "DELETE", "PITCHDOWN"],
+	[106, "move2", "Follow Target", "", "FOLLOWTARGET"],
+
+	[110, "chat", "Open Chat", "ENTER", "OPENCHAT"], [111, "chat", "Open Chat with Slash", "/", "OPENCHATSLASH"],
+	[112, "chat", "Chat Page Up", "PAGEUP", "CHATPAGEUP"], [113, "chat", "Chat Page Down", "PAGEDOWN", "CHATPAGEDOWN"],
+	[114, "chat", "Chat Bottom", "SHIFT-PAGEDOWN", "CHATBOTTOM"], [115, "chat", "Re-Whisper", "SHIFT-R", "REPLY2"],
+	[116, "chat", "Combat Log Page Up", "CTRL-PAGEUP", "COMBATLOGPAGEUP"], [117, "chat", "Combat Log Page Down", "CTRL-PAGEDOWN", "COMBATLOGPAGEDOWN"],
+	[118, "chat", "Combat Log Bottom", "CTRL-SHIFT-PAGEDOWN", "COMBATLOGBOTTOM"],
+
+	...seq(6, n => [119 + n, "bar", `Action Page ${n}`, `SHIFT-${n}`, `ACTIONPAGE${n}`]),
+	[126, "bar", "Previous Action Page", "SHIFT-UP", "PREVIOUSACTIONPAGE"], [127, "bar", "Next Action Page", "SHIFT-DOWN", "NEXTACTIONPAGE"],
+	[128, "bar", "Lock / Unlock Bars", "", "TOGGLEACTIONBARLOCK"], [129, "bar", "Toggle Auto Self Cast", "", "TOGGLEAUTOSELFCAST"],
+	...seq(10, n => [129 + n, "bar", `Pet Bar ${n}`, `CTRL-${n % 10}`, `BONUSACTIONBUTTON${n}`]),
+	...seq(10, n => [139 + n, "bar", `Stance / Form ${n}`, `CTRL-F${n}`, `SHAPESHIFTBUTTON${n}`]),
+
+	[150, "target2", "Target Previous Friend", "CTRL-SHIFT-TAB", "TARGETPREVIOUSFRIEND"],
+	[151, "target2", "Target Nearest Enemy Player", "", "TARGETNEARESTENEMYPLAYER"], [152, "target2", "Target Previous Enemy Player", "", "TARGETPREVIOUSENEMYPLAYER"],
+	[153, "target2", "Target Nearest Friendly Player", "", "TARGETNEARESTFRIENDPLAYER"], [154, "target2", "Target Previous Friendly Player", "", "TARGETPREVIOUSFRIENDPLAYER"],
+	...seq(4, n => [154 + n, "target2", `Target Party Pet ${n}`, `SHIFT-F${n + 1}`, `TARGETPARTYPET${n}`]),
+	[159, "target2", "Enemy Name Plates", "V", "NAMEPLATES"], [160, "target2", "Friendly Name Plates", "SHIFT-V", "FRIENDNAMEPLATES"],
+	[161, "target2", "All Name Plates", "CTRL-V", "ALLNAMEPLATES"], [162, "target2", "Pet Attack", "SHIFT-T", "PETATTACK"],
+	[163, "target2", "Start Attack", "", "STARTATTACK"], [164, "target2", "Interact with Target", "", "INTERACTTARGET"],
+	[165, "target2", "Interact with Mouseover", "", "INTERACTMOUSEOVER"], [166, "target2", "Set Focus", "", "FOCUSTARGET"],
+	[167, "target2", "Target Focus", "", "TARGETFOCUS"], [168, "target2", "Target Mouseover", "", "TARGETMOUSEOVER"],
+
+	[170, "ui2", "Game Menu", "ESCAPE", "TOGGLEGAMEMENU"], [171, "ui2", "Backpack", "F12", "TOGGLEBACKPACK"],
+	...seq(4, n => [171 + n, "ui2", `Bag ${n}`, `F${12 - n}`, `TOGGLEBAG${n}`]),
+	[176, "ui2", "Key Ring", "", "TOGGLEKEYRING"], [177, "ui2", "Skills", "K", "TOGGLECHARACTER1"],
+	[178, "ui2", "Reputation", "U", "TOGGLECHARACTER2"], [179, "ui2", "Honor", "H", "TOGGLECHARACTER3"],
+	[180, "ui2", "Pet Character Pane", "SHIFT-P", "TOGGLECHARACTER4"], [181, "ui2", "Pet Spellbook", "SHIFT-I", "TOGGLEPETBOOK"],
+	[182, "ui2", "World Map Size", "", "TOGGLEWORLDMAPSIZE"], [183, "ui2", "Minimap", "", "TOGGLEMINIMAP"],
+	[184, "ui2", "Zone Map", "SHIFT-M", "TOGGLEBATTLEFIELDMINIMAP"], [185, "ui2", "Friends", "", "TOGGLEFRIENDSTAB"],
+	[186, "ui2", "Who", "", "TOGGLEWHOTAB"], [187, "ui2", "Guild", "", "TOGGLEGUILDTAB"], [188, "ui2", "Raid", "", "TOGGLERAIDTAB"],
+	[189, "ui2", "Score Screen", "SHIFT-SPACE", "TOGGLEWORLDSTATESCORES"],
+
+	[200, "camera", "Next View", "END", "NEXTVIEW"], [201, "camera", "Previous View", "HOME", "PREVVIEW"],
+	[202, "camera", "Zoom In", "MOUSEWHEELUP", "CAMERAZOOMIN"], [203, "camera", "Zoom Out", "MOUSEWHEELDOWN", "CAMERAZOOMOUT"],
+	[204, "camera", "Flip Camera", "", "FLIPCAMERAYAW"],
+	...seq(5, n => [204 + n, "camera", `Set View ${n}`, "", `SETVIEW${n}`]),
+	...seq(5, n => [209 + n, "camera", `Save View ${n}`, "", `SAVEVIEW${n}`]),
+	...seq(5, n => [214 + n, "camera", `Reset View ${n}`, "", `RESETVIEW${n}`]),
+
+	[230, "misc", "Stop Casting", "", "STOPCASTING"], [231, "misc", "Stop Attack", "", "STOPATTACK"], [232, "misc", "Dismount", "", "DISMOUNT"],
+	[233, "misc", "Minimap Zoom In", "NUMPADPLUS", "MINIMAPZOOMIN"], [234, "misc", "Minimap Zoom Out", "NUMPADMINUS", "MINIMAPZOOMOUT"],
+	[235, "misc", "Toggle Music", "CTRL-M", "TOGGLEMUSIC"], [236, "misc", "Toggle Sound", "CTRL-S", "TOGGLESOUND"],
+	[237, "misc", "Master Volume Up", "CTRL-=", "MASTERVOLUMEUP"], [238, "misc", "Master Volume Down", "CTRL--", "MASTERVOLUMEDOWN"],
+	[239, "misc", "Toggle Interface", "ALT-Z", "TOGGLEUI"], [240, "misc", "Toggle Framerate", "CTRL-R", "TOGGLEFPS"],
+	[241, "misc", "Screenshot", "PRINTSCREEN", "SCREENSHOT"],
+	...seq(8, n => [241 + n, "misc", `Raid Target ${n}`, "", `RAIDTARGET${n}`]),
+	[250, "misc", "Clear Raid Target", "", "RAIDTARGETNONE"],
 ];
 // Talent trees of every class, in the order they are listed. A class only shows the groups it has spells in.
 const GROUPS = {
@@ -1867,15 +1947,19 @@ function newLayout() {
 	return { bars: Array.from({ length: BAR_COUNT }, (_, b) => ({
 		slots: MAX_SLOTS, rows: 1,
 		btn: Array.from({ length: MAX_SLOTS }, (_, i) => ({ a: null, k: b === 0 ? firstBar[i] : "" })),
-	})), acts: Object.fromEntries(ACTIONS.map(a => [a[0], a[3]])) };
+	})), acts: Object.fromEntries(ACTIONS.map(a => [a[0], a[3]])) };   // commands learned from the game start unbound
 }
 function newState() {
-	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], items: [], layouts: {}, nextMacro: 1, nextItem: 1, labels: {} };
+	return { v: 1, cls: "priest", allRanks: false, custom: {}, macros: [], items: [], commands: [], layouts: {}, nextMacro: 1, nextItem: 1, labels: {} };
 }
 function sanitize(s) {
 	const d = newState();
 	if (!s || typeof s !== "object") return d;
 	if (CLASSES.includes(s.cls)) d.cls = s.cls;
+	// Binding commands learned from the game that the built-in list lacks: { c: command, n: name, g: category }.
+	if (Array.isArray(s.commands)) for (const x of s.commands.slice(0, 1000))
+		if (x && typeof x.c === "string" && /^[A-Z0-9_]{1,60}$/.test(x.c) && !ACTIONS.some(a => a[4] === x.c) && !d.commands.some(y => y.c === x.c))
+			d.commands.push({ c: x.c, n: String(x.n || x.c).slice(0, 60), g: String(x.g || "Other").slice(0, 40) });
 	d.allRanks = !!s.allRanks;
 	for (const c of CLASSES) {
 		const list = s.custom && Array.isArray(s.custom[c]) ? s.custom[c] : [];
@@ -1894,11 +1978,17 @@ function sanitize(s) {
 					btn.a = sb.a && (sb.a.t === "s" || sb.a.t === "m" || sb.a.t === "i") && Number.isInteger(sb.a.id) ? { t: sb.a.t, id: sb.a.id } : null;
 				});
 			});
-			// layouts saved before the common actions existed get the defaults that do not clash with their bars
+			// An action the saved layout does not know yet (it was added to the tool later) gets its default
+			// key, unless the layout already uses that key. An action saved as unbound stays unbound.
+			const saved = L.acts && typeof L.acts === "object" ? L.acts : {};
 			const used = new Set(lay.bars.flatMap(bar => bar.btn.map(x => x.k)));
-			for (const a of ACTIONS) lay.acts[a[0]] = L.acts && typeof L.acts === "object"
-				? (typeof L.acts[a[0]] === "string" ? L.acts[a[0]].slice(0, 40) : "")
-				: (used.has(a[3]) ? "" : a[3]);
+			for (const a of ACTIONS) if (typeof saved[a[0]] === "string") used.add(saved[a[0]]);
+			for (const a of ACTIONS) {
+				if (typeof saved[a[0]] === "string") lay.acts[a[0]] = saved[a[0]].slice(0, 40);
+				else if (a[0] in saved || !a[3] || used.has(a[3])) lay.acts[a[0]] = "";
+				else { lay.acts[a[0]] = a[3]; used.add(a[3]); }
+			}
+			for (const x of d.commands) lay.acts[x.c] = typeof saved[x.c] === "string" ? saved[x.c].slice(0, 40) : "";
 			d.layouts[c] = lay;
 		}
 	}
@@ -2181,15 +2271,38 @@ function renderBars() {
 					num("Rows", bar.rows, bar.slots, v => { bar.rows = v; }))),
 			grid));
 	});
-	// Movement sits above the bars, targeting (and the interface keys) below them.
+	fitBars();
+	// Second panel: the common keybindings, always open, then every other one in groups closed until asked for.
+	const keys = $("keys"), scrolled = keys.scrollTop; keys.textContent = "";
 	const group = g => {
 		const row = h("div", { class: "grp" }, h("b", null, ACTION_GROUPS[g]));
 		for (const a of ACTIONS) if (a[1] === g) row.append(actEl(a));
 		return h("div", { class: "acts" }, row);
 	};
-	root.prepend(group("move"));
-	root.append(group("target"), group("ui"));
-	fitBars();
+	keys.append(group("move"), group("target"), group("ui"));
+	const acts = layout().acts, extra = new Map(Object.keys(EXTRA_GROUPS).map(g => [g, EXTRA_GROUPS[g]]));
+	for (const x of state.commands) extra.set("game:" + x.g, "Game: " + x.g);
+	for (const [g, title] of extra) {
+		const rows = allActions().filter(a => a[1] === g), open = openActs.has(g);
+		if (!rows.length) continue;
+		const bound = rows.filter(a => acts[a[0]]).length;
+		const box = h("div", { class: "acts extra" }, h("div", { class: "xhead", role: "button", tabindex: "0", "aria-expanded": String(open),
+			onclick: () => toggleActs(g),
+			onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); toggleActs(g); } } },
+			h("b", null, (open ? "▾ " : "▸ ") + title), h("span", null, `${bound} of ${rows.length} bound`)));
+		if (open) { const row = h("div", { class: "grp" }); for (const a of rows) row.append(actEl(a)); box.append(row); }
+		keys.append(box);
+	}
+	keys.scrollTop = scrolled;   // every change redraws the panel: stay where the user was
+}
+// Open groups of extra keybindings: a convenience of this browser, like the collapsed list sections.
+const OPEN_ACTS_KEY = STORE_KEY + "-open-acts";
+let openActs = new Set();
+try { openActs = new Set(JSON.parse(localStorage.getItem(OPEN_ACTS_KEY)) || []); } catch (e) { /* storage unavailable */ }
+function toggleActs(g) {
+	if (!openActs.delete(g)) openActs.add(g);
+	try { localStorage.setItem(OPEN_ACTS_KEY, JSON.stringify([...openActs])); } catch (e) { /* ignore */ }
+	renderBars();
 }
 function actEl(a) {
 	const id = a[0], k = layout().acts[id];
@@ -2316,15 +2429,19 @@ function shortKey(k) {
 	key = SHORT[key] || key.replace(/^NUMPAD(\d)$/, "N$1").replace(/^BUTTON(\d)$/, "M$1");
 	return m[1].replace("ALT-", "a").replace("CTRL-", "c").replace("SHIFT-", "s") + (m[1] ? "-" : "") + key;
 }
-// A binding target is a bar slot, [bar, slot], or a common action, { act: id }.
-function getKey(t) { return Array.isArray(t) ? layout().bars[t[0]].btn[t[1]].k : layout().acts[t.act]; }
+// Built-in actions plus the commands learned from the game, in the same row shape. A learned command
+// is its own id and sits in a group named after its category in the game.
+function allActions() { return ACTIONS.concat(state.commands.map(x => [x.c, "game:" + x.g, x.n, "", x.c])); }
+function findAction(id) { return allActions().find(a => a[0] === id); }
+// A binding target is a bar slot, [bar, slot], or a game action, { act: id }.
+function getKey(t) { return Array.isArray(t) ? layout().bars[t[0]].btn[t[1]].k : (layout().acts[t.act] || ""); }
 function setKey(t, k) { if (Array.isArray(t)) layout().bars[t[0]].btn[t[1]].k = k; else layout().acts[t.act] = k; }
-function targetName(t) { return Array.isArray(t) ? `Action Bar ${t[0] + 1}, slot ${t[1] + 1}` : ACTIONS.find(a => a[0] === t.act)[2]; }
+function targetName(t) { return Array.isArray(t) ? `Action Bar ${t[0] + 1}, slot ${t[1] + 1}` : (findAction(t.act) || [0, 0, String(t.act)])[2]; }
 function sameTarget(a, b) { return Array.isArray(a) ? Array.isArray(b) && a[0] === b[0] && a[1] === b[1] : !Array.isArray(b) && a.act === b.act; }
 function allTargets() {
 	const out = [], bars = layout().bars;
 	for (let b = 0; b < bars.length; b++) for (let i = 0; i < bars[b].slots; i++) out.push([b, i]);
-	for (const a of ACTIONS) out.push({ act: a[0] });
+	for (const a of allActions()) out.push({ act: a[0] });
 	return out;
 }
 function findBound(k) { return allTargets().find(t => getKey(t) === k) || null; }
@@ -2442,8 +2559,8 @@ for (const ev of ["mouseup", "auxclick"]) window.addEventListener(ev, e => {
 	const name = MOUSE[e.button];
 	if (name && !typing(e) && (mode === "bind" ? hovered : findBound(combo(e, name)))) e.preventDefault();
 });
-$("bars").addEventListener("mouseenter", () => { overBars = true; });
-$("bars").addEventListener("mouseleave", () => { overBars = false; });
+$("work").addEventListener("mouseenter", () => { overBars = true; });
+$("work").addEventListener("mouseleave", () => { overBars = false; });
 window.addEventListener("wheel", e => {
 	if (!overBars || typing(e) || !e.deltaY) return;
 	const k = combo(e, e.deltaY < 0 ? "MOUSEWHEELUP" : "MOUSEWHEELDOWN");
@@ -2557,14 +2674,6 @@ $("fileImport").addEventListener("change", async e => {
 // One record per line, fields separated by spaces; text fields are percent-encoded and "_" is an
 // empty field. See addons/BarLayout/BarLayout.lua for the records.
 const GAME_HEADER = "WFKB1";
-// Binding command of each common action, by action id. Keep in step with COMMANDS in the addon.
-const ACT_COMMANDS = { 1: "MOVEFORWARD", 2: "MOVEBACKWARD", 3: "TURNLEFT", 4: "TURNRIGHT", 5: "STRAFELEFT", 6: "STRAFERIGHT",
-	7: "JUMP", 8: "TOGGLEAUTORUN", 9: "SITORSTAND", 10: "TOGGLERUN",
-	20: "TARGETNEARESTENEMY", 21: "TARGETPREVIOUSENEMY", 22: "TARGETNEARESTFRIEND", 23: "TARGETSELF",
-	24: "TARGETPARTYMEMBER1", 25: "TARGETPARTYMEMBER2", 26: "TARGETPARTYMEMBER3", 27: "TARGETPARTYMEMBER4",
-	28: "TARGETPET", 29: "TARGETLASTTARGET", 30: "ASSISTTARGET", 31: "ATTACKTARGET", 32: "TARGETLASTHOSTILE",
-	40: "OPENALLBAGS", 41: "TOGGLECHARACTER0", 42: "TOGGLESPELLBOOK", 43: "TOGGLETALENTS", 44: "TOGGLEQUESTLOG",
-	45: "TOGGLEWORLDMAP", 46: "TOGGLESOCIAL", 47: "REPLY" };
 function gEnc(v) {
 	const t = v === null || v === undefined ? "" : String(v);
 	return t === "" ? "_" : encodeURIComponent(t).replace(/[_!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
@@ -2587,7 +2696,7 @@ function gameText() {
 			lines.push(`slot ${b + 1} ${i + 1} ${gEnc(btn.k)} ${t} ${gEnc(id)} ${gEnc(x ? x.name : "")} ${gEnc(rank)}`);
 		}
 	});
-	for (const a of ACTIONS) if (ACT_COMMANDS[a[0]]) lines.push(`act ${ACT_COMMANDS[a[0]]} ${gEnc(L.acts[a[0]])}`);
+	for (const a of allActions()) if (a[4]) lines.push(`act ${a[4]} ${gEnc(L.acts[a[0]])}`);
 	for (const m of state.macros) if (macros.has(m.id)) lines.push(`macro ${gEnc(m.name)} ${gEnc(m.icon)} ${gEnc(m.body)}`);
 	return lines.join("\n");
 }
@@ -2600,9 +2709,12 @@ function gameImport(text) {
 	state.cls = cls;
 	const L = layout(), macroDefs = new Map();
 	for (const bar of L.bars) for (const btn of bar.btn) { btn.a = null; btn.k = ""; }
+	// The text lists every keybinding its side has: one it leaves out does not exist there, and keeping
+	// its old key could leave that key bound twice.
+	if (rows.some(f => f[0] === "act")) for (const x of allActions()) if (x[4]) L.acts[x[0]] = "";
 	for (const f of rows) if (f[0] === "macro") macroDefs.set(gDec(f[1]), { icon: cleanIcon(gDec(f[2])), body: gDec(f[3]) });
 	const shaped = new Set();
-	let placed = 0, added = 0;
+	let placed = 0, added = 0, learned = 0;
 	for (const f of rows.slice(1)) {
 		if (f[0] === "bar") {
 			const bar = L.bars[f[1] - 1]; if (!bar) continue;
@@ -2624,12 +2736,18 @@ function gameImport(text) {
 				if (!m) { m = { id: state.nextItem++, name: name.slice(0, 40), icon: DEFAULT_ICON }; state.items.push(m); }
 				btn.a = { t: "i", id: m.id }; placed++;
 			}
-		} else if (f[0] === "act") {
-			const a = ACTIONS.find(x => ACT_COMMANDS[x[0]] === f[1]);
-			if (a) L.acts[a[0]] = gDec(f[2]).slice(0, 40);
+		} else if (f[0] === "act" && /^[A-Z0-9_]{1,60}$/.test(f[1] || "")) {
+			// The game names its category and the command's label: a command the tool lacks is learned.
+			let a = allActions().find(x => x[4] === f[1]);
+			if (!a) {
+				state.commands.push({ c: f[1], n: (gDec(f[4]) || f[1]).slice(0, 60), g: (gDec(f[3]) || "Other").slice(0, 40) });
+				a = [f[1]]; learned++;
+			}
+			L.acts[a[0]] = gDec(f[2]).slice(0, 40);
 		}
 	}
-	return `${cls[0].toUpperCase() + cls.slice(1)} layout imported: ${placed} slots filled` + (added ? `, ${added} spells added by ID` : "");
+	return `${cls[0].toUpperCase() + cls.slice(1)} layout imported: ${placed} slots filled` + (added ? `, ${added} spells added by ID` : "")
+		+ (learned ? `, ${learned} new keybindings learned from the game` : "");
 }
 $("btnGame").addEventListener("click", e => {
 	e.currentTarget.blur();
@@ -2654,7 +2772,7 @@ $("btnClear").addEventListener("click", e => {
 	if (!confirm(`Remove all key bindings of the ${state.cls}? Abilities stay on the bars.`)) return;
 	const L = layout();
 	for (const bar of L.bars) for (const btn of bar.btn) btn.k = "";
-	for (const a of ACTIONS) L.acts[a[0]] = "";
+	for (const a of allActions()) L.acts[a[0]] = "";
 	save(); renderBars(); toast("All bindings cleared");
 });
 $("btnClearSpells").addEventListener("click", e => {
