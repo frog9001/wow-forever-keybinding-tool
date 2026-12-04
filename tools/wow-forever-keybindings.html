@@ -1844,10 +1844,10 @@ const BUILTIN = {
 };
 // Game keybindings that do not sit on a bar: [id, group, name, default key, binding command].
 // The defaults are the classic client's usual ones; ids are stored in saved layouts, so never renumber them.
-// The three ACTION_GROUPS are always on screen; the EXTRA_GROUPS open on demand, below the bars.
+// In the keybindings panel the three ACTION_GROUPS start open, the EXTRA_GROUPS closed.
 const ACTION_GROUPS = { move: "Movement", target: "Targeting", ui: "Interface" };
 const EXTRA_GROUPS = { move2: "More movement", chat: "Chat", bar: "Action bars", target2: "More targeting", ui2: "More interface",
-	camera: "Camera", misc: "Miscellaneous" };
+	camera: "Camera", ping: "Ping system", misc: "Miscellaneous" };
 const seq = (n, fn) => Array.from({ length: n }, (_, i) => fn(i + 1, i));
 const ACTIONS = [
 	[1, "move", "Move Forward", "W", "MOVEFORWARD"], [2, "move", "Move Backward", "S", "MOVEBACKWARD"],
@@ -1919,6 +1919,10 @@ const ACTIONS = [
 	[241, "misc", "Screenshot", "PRINTSCREEN", "SCREENSHOT"],
 	...seq(8, n => [241 + n, "misc", `Raid Target ${n}`, "", `RAIDTARGET${n}`]),
 	[250, "misc", "Clear Raid Target", "", "RAIDTARGETNONE"],
+	// Ping system: the command names are the modern client's; no default key is assumed.
+	[260, "ping", "Ping", "", "TOGGLEPINGLISTENER"], [261, "ping", "Ping: Attack", "", "PINGATTACK"],
+	[262, "ping", "Ping: Warning", "", "PINGWARNING"], [263, "ping", "Ping: On My Way", "", "PINGONMYWAY"],
+	[264, "ping", "Ping: Assist", "", "PINGASSIST"],
 ];
 // Talent trees of every class, in the order they are listed. A class only shows the groups it has spells in.
 const GROUPS = {
@@ -2272,18 +2276,12 @@ function renderBars() {
 			grid));
 	});
 	fitBars();
-	// Second panel: the common keybindings, always open, then every other one in groups closed until asked for.
+	// Second panel: every group folds; the three common ones start open, the others closed.
 	const keys = $("keys"), scrolled = keys.scrollTop; keys.textContent = "";
-	const group = g => {
-		const row = h("div", { class: "grp" }, h("b", null, ACTION_GROUPS[g]));
-		for (const a of ACTIONS) if (a[1] === g) row.append(actEl(a));
-		return h("div", { class: "acts" }, row);
-	};
-	keys.append(group("move"), group("target"), group("ui"));
-	const acts = layout().acts, extra = new Map(Object.keys(EXTRA_GROUPS).map(g => [g, EXTRA_GROUPS[g]]));
+	const acts = layout().acts, extra = new Map(Object.entries({ ...ACTION_GROUPS, ...EXTRA_GROUPS }));
 	for (const x of state.commands) extra.set("game:" + x.g, "Game: " + x.g);
 	for (const [g, title] of extra) {
-		const rows = allActions().filter(a => a[1] === g), open = openActs.has(g);
+		const rows = allActions().filter(a => a[1] === g), open = openActs.has(g) !== (g in ACTION_GROUPS);
 		if (!rows.length) continue;
 		const bound = rows.filter(a => acts[a[0]]).length;
 		const box = h("div", { class: "acts extra" }, h("div", { class: "xhead", role: "button", tabindex: "0", "aria-expanded": String(open),
@@ -2295,7 +2293,8 @@ function renderBars() {
 	}
 	keys.scrollTop = scrolled;   // every change redraws the panel: stay where the user was
 }
-// Open groups of extra keybindings: a convenience of this browser, like the collapsed list sections.
+// Groups of keybindings toggled away from their default (common ones open, the others closed):
+// a convenience of this browser, like the collapsed list sections.
 const OPEN_ACTS_KEY = STORE_KEY + "-open-acts";
 let openActs = new Set();
 try { openActs = new Set(JSON.parse(localStorage.getItem(OPEN_ACTS_KEY)) || []); } catch (e) { /* storage unavailable */ }
